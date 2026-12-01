@@ -1,7 +1,3 @@
-/**
-  This configuration sets up the Zen browser.
-*/
-
 { inputs, pkgs, ... }:
 {
   home.packages = with pkgs; [

@@ -4,27 +4,12 @@
     ./bat.nix
     ./browser.nix
     ./btop.nix
-    ./cava/cava.nix
-    ./discord/discord.nix
-    ./fastfetch/fastfetch.nix
     ./fzf.nix
     ./git.nix
-    ./gtk.nix
-    ./hyprland
-    ./hyprlock/hyprlock.nix
-    ./kitty.nix
-    ./nvim.nix
-    ./obsidian.nix
-    ./p10k/p10k.nix
+    ./nvim
     ./packages.nix
-    ./rofi.nix
     ./scripts/scripts.nix
-    ./starship.nix
-    ./swaync/swaync.nix
-    ./swayosd.nix
     ./vscodium.nix
-    ./waybar
-    ./waypaper.nix
     ./xdg-mimes.nix
     ./yazi.nix
     ./zsh

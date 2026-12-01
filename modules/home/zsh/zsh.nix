@@ -1,7 +1,3 @@
-/**
-  This configuration sets up a powerful, modern Zsh shell experience with plugins like 'fzf-tab' and 'powerlevel10k'.
-*/
-
 { pkgs, ... }:
 {
   programs = {
@@ -23,12 +19,6 @@
           # fzf-powered tab completion UI.
           name = "fzf-tab";
           src = "${pkgs.zsh-fzf-tab}/share/fzf-tab";
-        }
-        {
-          # Powerlevel10k prompt theme.
-          name = "powerlevel10k";
-          src = pkgs.zsh-powerlevel10k;
-          file = "share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
         }
       ];
 
@@ -103,7 +93,7 @@
 
         # fzf-tab
         zstyle ':fzf-tab:*' use-fzf-default-opts yes
-        zstyle ':fzf-tab:complete:*:*' fzf-preview 'eza --icons  -a --group-directories-first -1 --color=always $realpath'
+        zstyle ':fzf-tab:complete:*:*' fzf-preview 'eza -a --group-directories-first -1 --color=always $realpath'
         zstyle ':fzf-tab:complete:kill:argument-rest' fzf-preview 'ps --pid=$word -o cmd --no-headers -w -w'
         zstyle ':fzf-tab:complete:kill:argument-rest' fzf-flags '--preview-window=down:3:wrap'
         zstyle ':fzf-tab:*' fzf-command fzf
@@ -114,16 +104,8 @@
 
       # Inject custom Zsh code before plugin and completion init.
       initContent = ''
-        # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-        # Initialization code that may require console input (password prompts, [y/n]
-        # confirmations, etc.) must go above this block; everything else may go below.
-        if [[ -r "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${(%):-%n}.zsh" ]]; then
-          source "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${(%):-%n}.zsh"
-        fi
-
         DISABLE_AUTO_UPDATE=true
         DISABLE_MAGIC_FUNCTIONS=true
-        export "MICRO_TRUECOLOR=1"
 
         setopt sharehistory
         setopt hist_ignore_space
@@ -134,7 +116,31 @@
         setopt hist_expire_dups_first
         setopt hist_verify
 
-        source ~/.p10k.zsh
+        # Minimal, fast prompt: directory, git branch, and a red %# on error.
+        autoload -Uz vcs_info
+        zstyle ':vcs_info:git:*' formats ' %b'
+        setopt prompt_subst
+        PROMPT='%F{blue}%~%f''${vcs_info_msg_0_} %(?.%f.%F{red})%#%f '
+
+        # Minimal right-side status line (light grey, "|"-separated, no icons):
+        #   exit code (only on failure) | duration (only if >= 2s) | time
+        # Shown only on the current line, so scrollback stays clean.
+        zmodload zsh/datetime
+        setopt transient_rprompt
+        preexec() { _cmd_start=$EPOCHREALTIME }
+        precmd() {
+          local st=$?
+          vcs_info
+          local -a parts
+          (( st )) && parts+=("%F{red}$st%f")
+          if [[ -n $_cmd_start ]]; then
+            local d=$(( EPOCHREALTIME - _cmd_start ))
+            unset _cmd_start
+            (( d >= 2 )) && parts+=("$(printf '%.1fs' $d)")
+          fi
+          parts+=("%D{%H:%M}")
+          RPROMPT="''${(j: | :)parts}"
+        }
 
         # Use fd (https://github.com/sharkdp/fd) for listing path candidates.
         # - The first argument to the function ($1) is the base path to start traversal

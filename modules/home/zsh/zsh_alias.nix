@@ -5,44 +5,31 @@
       # Utils
       c = "clear";
       cd = "z";
-      tt = "gtrash put";
       cat = "bat";
-      nano = "micro";
       code = "codium";
       diff = "delta --diff-so-fancy --side-by-side";
       less = "bat";
       y = "yazi";
-      py = "python";
-      ipy = "ipython";
       icat = "kitten icat";
       dsize = "du -hs";
-      pdf = "tdf";
       open = "xdg-open";
-      space = "ncdu";
       man = "BAT_THEME='default' batman";
 
-      l = "eza --icons  -a --group-directories-first -1"; # EZA_ICON_SPACING=2
-      ll = "eza --icons  -a --group-directories-first -1 --no-user --long";
-      tree = "eza --icons --tree --group-directories-first";
+      l = "eza -a --group-directories-first -1";
+      ll = "eza -a --group-directories-first -1 --no-user --long";
+      tree = "eza --tree --group-directories-first";
 
       # Nixos
-      cdnix = "cd ~/nixos-config && codium ~/nixos-config";
-      ns = "nom-shell --run zsh";
-      nd = "nom develop --command zsh";
-      nb = "nom build";
+      cdnix = "cd /nixos && codium /nixos";
+      nixconf = "nvim /nixos";
       nix-switch = "nh os switch";
       nix-update = "nh os switch --update";
       nix-clean = "nh clean all --keep 5";
       nix-search = "nh search";
       nix-test = "nh os test";
 
-      # python
-      piv = "python -m venv .venv";
-      psv = "source .venv/bin/activate";
-
       # Git
       g = "lazygit";
-      gf = "onefetch --number-of-file-churns 0 --no-color-palette";
       ga = "git add";
       gaa = "git add --all";
       gs = "git status";
@@ -65,6 +52,21 @@
       glol = "git log --graph --pretty='%Cred%h%Creset -%C(auto)%d%Creset %s %Cgreen(%ar) %C(bold blue)<%an>%Creset'";
       glola = "git log --graph --pretty='%Cred%h%Creset -%C(auto)%d%Creset %s %Cgreen(%ar) %C(bold blue)<%an>%Creset' --all";
       glols = "git log --graph --pretty='%Cred%h%Creset -%C(auto)%d%Creset %s %Cgreen(%ar) %C(bold blue)<%an>%Creset' --stat";
+
+      # User
+      nvsens = "nvim ~/Projects/sensei/";
     };
+
+    initContent = ''
+      # cdd = up 1, cddd = up 2, ... one extra "d" per level (up to 20).
+      () {
+        local i name=cd target=
+        for i in {1..20}; do
+          name+=d
+          target+=../
+          alias $name="builtin cd $target"
+        done
+      }
+    '';
   };
 }

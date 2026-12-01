@@ -1,7 +1,3 @@
-/**
-  This configuration sets up both a zram-based swap and a disk-based swapfile.
-*/
-
 { ... }:
 {
   swapDevices = [
@@ -9,20 +5,29 @@
       # Path to the regular swap file.
       device = "/var/swap/swapfile";
 
-      # Lower priority than zram.
-      # Used when zram is full or under pressure.
+      # Lower priority than zram - only used when zram is full.
       priority = 10;
     }
   ];
 
   zramSwap = {
-    # A compressed block device in RAM for swap (faster than disk-based swap).
     enable = true;
-
-    # Zram data compression algorithm.
     algorithm = "zstd";
-
-    # Higher priority than regular swapfile - used first when swapping begins.
     priority = 100;
+  };
+
+  boot.kernel.sysctl = {
+    # zram is much faster than disk, so swap to it eagerly instead of dropping file cache.
+    "vm.swappiness" = 180;
+
+    # zram has no seek cost; don't read ahead swap pages.
+    "vm.page-cluster" = 0;
+
+    # Keep directory/inode caches around longer (snappier file access).
+    "vm.vfs_cache_pressure" = 50;
+
+    # Start background writeback earlier to avoid stalls on large writes.
+    "vm.dirty_background_ratio" = 5;
+    "vm.dirty_ratio" = 10;
   };
 }

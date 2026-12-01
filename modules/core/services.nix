@@ -1,38 +1,34 @@
-/**
-  This configuration sets up desktop-related services and behavior customizations.
-*/
-
-{ pkgs, ... }:
+{ ... }:
 {
   services = {
-    # Allows apps to access remote filesystem (like MTP, SMB, FTP) through GIO.
-    gvfs.enable = true;
+    # dbus-broker: faster drop-in replacement for the reference dbus daemon.
+    dbus.implementation = "broker";
 
-    gnome = {
-      # Enable the GNOME TinySPARQL service (used by GNOME Tracker and search tools).
-      tinysparql.enable = true;
+    # Store credentials and SSH keys (used by browsers, git, etc.).
+    gnome.gnome-keyring.enable = true;
 
-      # Enable GNOME Keyring to securely store credentials and SSH keys.
-      gnome-keyring.enable = true;
-    };
-
-    # Essential for interprocess communication in desktop environments.
-    dbus.enable = true;
-
-    # Enable weekly TRIM for SSDs - improves SSD lifespan and performance.
+    # Weekly TRIM for SSDs.
     fstrim.enable = true;
 
-    dbus.packages = with pkgs; [
-      # Adds GCR (GNOME Crypto library) to the D-Bus environment - needed for keyrings, certificates.
-      gcr
+    # Cap the systemd journal so it never grows large or slows boot.
+    journald.extraConfig = ''
+      SystemMaxUse=100M
+      RuntimeMaxUse=50M
+    '';
 
-      # Adds GNOME's settings daemon - required for consistent settings integration in some setups.
-      gnome-settings-daemon
-    ];
+    # Ignore short presses of the power button.
+    logind.extraConfig = ''
+      HandlePowerKey=ignore
+    '';
   };
 
-  services.logind.extraConfig = ''
-    # Override power button behavior - disables automatic shutdown on short press.
-    HandlePowerKey=ignore
-  '';
+  systemd = {
+    # Don't block boot waiting for the network to come up.
+    services.NetworkManager-wait-online.enable = false;
+    network.wait-online.enable = false;
+
+    # Don't hang on shutdown when a service is slow to stop.
+    extraConfig = "DefaultTimeoutStopSec=10s";
+    user.extraConfig = "DefaultTimeoutStopSec=10s";
+  };
 }

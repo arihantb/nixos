@@ -1,0 +1,37 @@
+configuration {
+  modi: "drun,run,window";
+  font: "JetBrainsMono Nerd Font 12";
+  show-icons: false;
+  terminal: "kitty";
+  drun-display-format: "{name}";
+  disable-history: false;
+  sorting-method: "fzf";
+  matching: "fuzzy";
+}
+
+/* Start from nothing: rofi's built-in theme would otherwise colour the rows. */
+@theme "/dev/null"
+
+* {
+  background-color: #000000;
+  text-color: #cccccc;
+}
+
+window {
+  width: 500px;
+  border: 1px;
+  border-color: #ffffff;
+}
+
+mainbox { children: [ inputbar, message, listview ]; padding: 6px; }
+inputbar { children: [ entry ]; padding: 4px; }
+listview { lines: 10; fixed-height: false; scrollbar: false; }
+element { children: [ element-text ]; padding: 3px 4px; }
+
+/* Same colours as the active workspace in waybar. */
+element selected {
+  background-color: #cccccc;
+  text-color: #000000;
+}
+
+element-text { background-color: inherit; text-color: inherit; }

@@ -1,7 +1,3 @@
-/**
-  This configuration sets up Nvidia PRIME with offloading for system with hybrid graphics.
-*/
-
 { config, ... }:
 
 let
@@ -29,8 +25,8 @@ in
       # Only available from driver 515.43.04+.
       open = true;
 
-      # Enable the Nvidia settings menu, accessible via `nvidia-settings`.
-      nvidiaSettings = true;
+      # Skip the nvidia-settings GUI (not needed on Wayland).
+      nvidiaSettings = false;
 
       # Nvidia Optimus PRIME is a technology developed by Nvidia to optimize the power consumption and performance of laptops equipped with their GPUs.
       # It seamlessly switches between the integrated graphics, usually from Intel, for lightweight tasks to save power, and the discrete Nvidia GPU for performance-intensive tasks like gaming or video editing.

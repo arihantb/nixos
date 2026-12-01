@@ -3,23 +3,27 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nur.url = "github:nix-community/NUR";
-
-    distro-grub-themes.url = "github:AdisonCavani/distro-grub-themes";
-
-    hypr-contrib.url = "github:hyprwm/contrib";
-    hyprpicker.url = "github:hyprwm/hyprpicker";
-
-    alejandra.url = "github:kamadorueda/alejandra/3.0.0";
-
-    hyprland.url = "github:hyprwm/Hyprland";
 
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    zen-browser.url = "github:0xc000022070/zen-browser-flake";
+    hyprland.url = "github:hyprwm/Hyprland";
+    hypr-contrib = {
+      url = "github:hyprwm/contrib";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    claude-code = {
+      url = "github:sadjow/claude-code-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     yazi-plugins = {
       url = "github:yazi-rs/plugins";
@@ -27,29 +31,33 @@
     };
   };
 
-  outputs =
-    { nixpkgs, self, ... }@inputs:
+  outputs = { nixpkgs, ... }@inputs:
     let
       username = "arihant";
       hostname = "nixos";
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
-      lib = nixpkgs.lib;
+      version = "25.05";
     in
     {
-      nixosConfigurations = {
-        nixos = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [ ./hosts/nixos/configuration.nix ];
-          specialArgs = {
-            hostname = "nixos";
-            version = "25.05";
-            inherit self inputs system username;
-          };
-        };
+      nixosConfigurations.${hostname} = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = { inherit inputs username hostname version system; };
+        modules = [
+          ./hosts/${hostname}/configuration.nix
+          inputs.home-manager.nixosModules.home-manager
+          {
+            nixpkgs.config.allowUnfree = true;
+            nixpkgs.overlays = [ inputs.claude-code.overlays.default ];
+
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              backupFileExtension = "backup";
+              extraSpecialArgs = { inherit inputs username hostname version system; };
+              users.${username} = import ./modules/home;
+            };
+          }
+        ];
       };
     };
 }

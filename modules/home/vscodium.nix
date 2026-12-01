@@ -130,8 +130,8 @@ in
         "extensions.autoUpdate" = false; # This stuff fixes vscode freaking out when theres an update
         "window.titleBarStyle" = "custom"; # needed otherwise vscode crashes, see https://github.com/NixOS/nixpkgs/issues/246509
         "window.menuBarVisibility" = "toggle";
-        "editor.fontFamily" = "'Maple Mono', 'SymbolsNerdFont', 'monospace', monospace";
-        "terminal.integrated.fontFamily" = "'Maple Mono', 'SymbolsNerdFont'";
+        "editor.fontFamily" = "'JetBrainsMono Nerd Font', 'monospace', monospace";
+        "terminal.integrated.fontFamily" = "'JetBrainsMono Nerd Font'";
         "editor.fontSize" = 18;
         "workbench.colorTheme" = "Gruvbox Dark Hard";
         "workbench.iconTheme" = "material-icon-theme";

@@ -1,7 +1,3 @@
-/**
-  This configuration sets up virtualisation support using libvert + QEMU + SPICE and installs related tools and drivers.
-*/
-
 { pkgs, username, ... }:
 {
   # Enable dconf (System Management Tool), libvirtd works better.

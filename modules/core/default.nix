@@ -3,9 +3,11 @@
   imports = [
     ./bluetooth.nix
     ./bootloader.nix
+    ./console-font.nix
     ./fonts.nix
     ./graphics.nix
     ./hardware.nix
+    ./login.nix
     ./network.nix
     ./nh.nix
     ./program.nix
@@ -15,9 +17,9 @@
     ./swap.nix
     ./system.nix
     ./user.nix
-    # ./virtualisation.nix
-    # ./vpn.nix
+    ./virtualisation.nix
+    ./vpn.nix
     ./wayland.nix
-    ./xserver.nix
+    ../desktops
   ];
 }

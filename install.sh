@@ -93,10 +93,9 @@ create_directories() {
     echo -e "Creating folders:"
     echo -e "    - ${MAGENTA}~/Music${NORMAL}"
     echo -e "    - ${MAGENTA}~/Documents${NORMAL}"
-    echo -e "    - ${MAGENTA}~/Pictures/wallpapers/others${NORMAL}"
+    echo -e "   "
     mkdir -p ~/Music
     mkdir -p ~/Documents
-    mkdir -p ~/Pictures/wallpapers/others
 
     echo -en "\nSetting up swap space\n"
     sudo mkdir -p /var/swap/
@@ -104,13 +103,6 @@ create_directories() {
     sudo chmod 600 /var/swap/swapfile > /dev/null 2>&1
     sudo mkswap /var/swap/swapfile > /dev/null 2>&1
     echo -en "Swap space sucessfully created!\n"
-}
-
-copy_wallpapers() {
-    echo -e "\nCopying all ${MAGENTA}wallpapers${NORMAL}"
-    cp -r wallpapers/wallpaper.png ~/Pictures/wallpapers
-    cp -r wallpapers/otherWallpaper/gruvbox/* ~/Pictures/wallpapers/others/
-    cp -r wallpapers/otherWallpaper/nixos/* ~/Pictures/wallpapers/others/
 }
 
 get_default_conf() {
@@ -162,7 +154,6 @@ install() {
     echo -e "\n${RED}START INSTALL PHASE${NORMAL}\n"
 
     create_directories
-    copy_wallpapers
     get_default_conf
 
     echo -en "Do you wish to setup nvidia/amd graphics settings? "

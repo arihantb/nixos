@@ -1,8 +1,4 @@
-/**
-  This configuration smoothes out the developer/operator experience with easy flake management, automated cleaning and better builds and debugging.
-*/
-
-{ username, ... }:
+{ ... }:
 {
   programs.nh = {
     # Enable the `nh` tool (Nix Helper), which simplifies flake-based NixOS management.
@@ -17,6 +13,19 @@
     };
 
     # Path to the flake used for system configuration.
-    flake = "/home/${username}/nixos-config";
+    flake = "/nixos";
+  };
+
+  # A missed weekly clean would otherwise run immediately at boot and compete for disk and CPU.
+  systemd = {
+    # Usually lands well after boot (random point within an hour).
+    timers.nh-clean.timerConfig.RandomizedDelaySec = "1h";
+
+    # Stay out of the way whenever it does run.
+    services.nh-clean.serviceConfig = {
+      Nice = 19;
+      CPUSchedulingPolicy = "idle";
+      IOSchedulingClass = "idle";
+    };
   };
 }

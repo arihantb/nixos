@@ -1,83 +1,33 @@
-{ inputs, pkgs, ... }: 
+{ pkgs, ... }:
 {
-  home.packages = (with pkgs; [
-    ## CLI utility
-    ast-grep
-    bluetui
-    fd
-    fish
-    ghostscript
-    mermaid-cli
-    nixfmt-rfc-style                  # nix formatter
-    nodejs_23
-    playerctl                         # controller for media players
-    poweralertd
+  home.packages = with pkgs; [
+    ## CLI
+    eza                               # ls replacement (used by aliases/fzf previews)
+    fd                                # find replacement
     ripgrep                           # grep replacement
-    shfmt                             # bash formatter
-    sqlite
-    swappy                            # snapshot editing tool
-    texliveFull
-    treefmt                           # project formatter
-    tree-sitter
     tldr
-    todo                              # cli todo list
     unzip
-    wavemon                           # monitoring for wireless network devices
-    wl-clipboard                      # clipboard utils for wayland (wl-copy, wl-paste)
     wget
     xdg-utils
-    xxd
+    nixfmt-rfc-style                  # nix formatter
 
-    ## CLI 
-    sl
-    tty-clock                         # cli clock
+    ## Apps (light, keyboard-driven)
+    mpv                               # video / audio
+    imv                               # images
+    zathura                           # PDF
 
-    ## GUI Apps
-    # PDF Viewer
-    evince
-    beamerpresenter
-
-    blueman
-
-    # Zip File Manager
-    file-roller
-
-    # Document Writer
-    libreoffice
-
-    # Formula 1 TV
-    multiviewer-for-f1
-
-    # File Manager
-    nemo
-
-    # Netflix
-    netflix
-
-    obs-studio
-
-    pavucontrol                       # pulseaudio volume controle (GUI)
-    spotify
-
-    # Video Torrent Streaming
-    stremio
-    thunderbird
-    vlc
-
-    # Video Conferencing
-    zoom-us
-
-    # C / C++
+    ## C / C++
     gcc
     gdb
     cmake
     gnumake
     llvmPackages_20.clang-tools
 
-    inputs.alejandra.defaultPackage.${system}
+    ## Python (per-project deps: `uv venv` / `uv add`; wheels run via nix-ld)
+    python3
+    uv
 
-    drawio
-
-    wineWowPackages.waylandFull
-  ]);
+    ## AI
+    claude-code
+  ];
 }

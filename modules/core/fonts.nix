@@ -1,12 +1,19 @@
-{ pkgs, ...}:
+{ pkgs, ... }:
 {
   fonts = {
-    fontconfig.enable = true;
+    # Skip the large default font set.
+    enableDefaultPackages = false;
+
     packages = with pkgs; [
-      fira-mono
-      font-awesome
-      nerd-fonts.fira-mono
-      nerd-fonts.hack
+      nerd-fonts.jetbrains-mono
+      noto-fonts-emoji
     ];
+
+    fontconfig.defaultFonts = {
+      monospace = [ "JetBrainsMono Nerd Font" ];
+      sansSerif = [ "JetBrainsMono Nerd Font" ];
+      serif = [ "JetBrainsMono Nerd Font" ];
+      emoji = [ "Noto Color Emoji" ];
+    };
   };
 }

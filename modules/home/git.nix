@@ -1,7 +1,3 @@
-/**
-  This configuration sets up Git with personalized settings.
-*/
-
 { pkgs, ... }:
 {
   programs.git = {
