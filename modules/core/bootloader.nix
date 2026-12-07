@@ -30,9 +30,9 @@
     # supportedFilesystems = [ "ntfs" ];
 
     loader = {
-      # Seconds GRUB waits. Aarambh (./aarambh.nix) is the boot menu now and only
+      # Seconds GRUB waits. The GRUB Menu (./grub-menu.nix) is the boot menu now and only
       # hands over to GRUB to pick an older generation, so GRUB waits long enough
-      # to choose; Aarambh itself waits 3 s.
+      # to choose; the GRUB Menu itself waits 3 s.
       timeout = 10;
 
       efi = {

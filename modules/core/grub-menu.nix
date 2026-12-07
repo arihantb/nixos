@@ -9,19 +9,27 @@ let
   # GRUB's own directory on the ESP (NixOS's default bootloader id).
   grubId = "${config.system.nixos.distroName}${lib.replaceStrings [ "/" ] [ "-" ] esp}";
 
-  aarambh = pkgs.stdenv.mkDerivation {
-    pname = "aarambh";
+  # A graphical boot menu (a UEFI program, NarkAgni's on GitHub) that starts
+  # before GRUB and hands over to it.
+  grubMenu = pkgs.stdenv.mkDerivation {
+    pname = "grub-menu";
     version = "0.1.7";
 
-    src = pkgs.fetchFromGitHub {
-      owner = "NarkAgni";
-      repo = "aarambh";
-      rev = "d2611d915a1c6d071a4a73f65d381f570580b230";
+    # Fetched by the GitHub repository's id.
+    src = pkgs.fetchzip {
+      name = "grub-menu-source";
+      url = "https://api.github.com/repositories/1449663403/tarball/d2611d915a1c6d071a4a73f65d381f570580b230";
+      extension = "tar.gz";
       hash = "sha256-0WvGOud6dFJioV/V8/2r8BIAGZu/zru8YUbT3wCRzfE=";
     };
 
+    # Its folder on the ESP and its config file are built in: point them at
+    # grub-menu, away from GRUB's own folder (EFI/${grubId}).
     postPatch = ''
-      cp ${./aarambh/picker.c} src/themes/picker/picker.c
+      cp ${./grub-menu/picker.c} src/themes/picker/picker.c
+      ln -s "$(basename include/*/)" include/grub-menu
+      sed -i 's|^#define FS_BASE_DIR .*|#define FS_BASE_DIR L"\\\\EFI\\\\grub-menu\\\\"|' src/efi/fs.h
+      sed -i 's|^#define CONFIG_FILE_NAME .*|#define CONFIG_FILE_NAME "grub-menu.conf"|' src/core/config.h
     '';
 
     buildInputs = [ pkgs.gnu-efi ];
@@ -37,9 +45,9 @@ let
 
     installPhase = ''
       mkdir -p $out/fonts $out/logos
-      cp build/aarambh.efi $out/
+      cp build/*.efi $out/grub-menu.efi
       cp assets/logos/nixos.png $out/logos/
-      # The system font (TrueType, as Aarambh needs).
+      # The system font (TrueType, as the menu needs).
       fonts=${pkgs.maple-mono.NF}/share/fonts/truetype
       cp $fonts/MapleMono-NF-Light.ttf $out/fonts/light.ttf
       cp $fonts/MapleMono-NF-Regular.ttf $out/fonts/regular.ttf
@@ -60,15 +68,15 @@ let
 
   # Runs as root after GRUB is installed. Never fails the rebuild: any problem
   # is printed and GRUB carries on as the boot loader.
-  install = pkgs.writeShellScript "aarambh-install" ''
+  install = pkgs.writeShellScript "grub-menu-install" ''
     set -u
     export PATH=${path}
-    dir=${esp}/EFI/aarambh
+    dir=${esp}/EFI/grub-menu
 
     mkdir -p "$dir/linux/nixos" "$dir/fonts" "$dir/logos"
-    cp -f ${aarambh}/aarambh.efi "$dir/aarambh.efi.new" && mv -f "$dir/aarambh.efi.new" "$dir/aarambh.efi"
-    cp -f ${aarambh}/fonts/* "$dir/fonts/"
-    cp -f ${aarambh}/logos/* "$dir/logos/"
+    cp -f ${grubMenu}/grub-menu.efi "$dir/grub-menu.efi.new" && mv -f "$dir/grub-menu.efi.new" "$dir/grub-menu.efi"
+    cp -f ${grubMenu}/fonts/* "$dir/fonts/"
+    cp -f ${grubMenu}/logos/* "$dir/logos/"
 
     # The current generation (GRUB's default "NixOS" entry): kernel and initrd
     # copied to the ESP, swapped in only once both are complete.
@@ -82,12 +90,12 @@ let
     cmdline="init=$sys/init $(cat "$sys/kernel-params")"
 
     {
-      echo "# Written on every rebuild by modules/core/aarambh.nix."
-      echo "Linux $version|nixos|\\EFI\\aarambh\\linux\\nixos\\vmlinuz|\\EFI\\aarambh\\linux\\nixos\\initrd.img|$cmdline"
+      echo "# Written on every rebuild by modules/core/grub-menu.nix."
+      echo "Linux $version|nixos|\\EFI\\grub-menu\\linux\\nixos\\vmlinuz|\\EFI\\grub-menu\\linux\\nixos\\initrd.img|$cmdline"
     } > "$dir/nixos.kernels"
 
-    cat > "$dir/aarambh.conf" <<EOF
-    # Written on every rebuild by modules/core/aarambh.nix.
+    cat > "$dir/grub-menu.conf" <<EOF
+    # Written on every rebuild by modules/core/grub-menu.nix.
     theme picker-wheel
     timeout 3
     default 0
@@ -107,27 +115,29 @@ let
     ${firstInOrder}
   '';
 
-  # Puts Aarambh's firmware entry first in the boot order (GRUB right after
+  # Puts the GRUB Menu's firmware entry first in the boot order (GRUB right after
   # it), creating the entry if missing, and says what the order ended up as.
   # Run by the install hook and again on every boot, because some firmware
   # moves its own pick (GRUB) back to the front at power-on.
-  firstInOrder = pkgs.writeShellScript "aarambh-first" ''
+  firstInOrder = pkgs.writeShellScript "grub-menu-first" ''
     set -u
     export PATH=${path}
     entry() {
-      efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} Aarambh.*/\1/p' | head -n1
+      efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} GRUB Menu.*/\1/p' | head -n1
     }
     num=$(entry)
     if [ -z "$num" ]; then
-      [ -f ${esp}/EFI/aarambh/aarambh.efi ] || { echo "aarambh: not installed on the ESP yet" >&2; exit 1; }
-      src=$(findmnt -no SOURCE ${esp})
+      [ -f ${esp}/EFI/grub-menu/grub-menu.efi ] || { echo "grub-menu: not installed on the ESP yet" >&2; exit 1; }
+      # The vfat mount only: with an automounted ESP, findmnt also lists
+      # the autofs mount ("systemd-1").
+      src=$(findmnt -t vfat -no SOURCE ${esp} | head -n1)
       disk=/dev/$(lsblk -no PKNAME "$src" | head -n1)
       part=$(cat /sys/class/block/$(basename "$src")/partition)
-      efibootmgr --quiet --create --disk "$disk" --part "$part" --label Aarambh \
-        --loader '\EFI\aarambh\aarambh.efi' || exit 1
+      efibootmgr --quiet --create --disk "$disk" --part "$part" --label 'GRUB Menu' \
+        --loader '\EFI\grub-menu\grub-menu.efi' || exit 1
       num=$(entry)
     fi
-    [ -n "$num" ] || { echo "aarambh: could not find or create the firmware entry" >&2; exit 1; }
+    [ -n "$num" ] || { echo "grub-menu: could not find or create the firmware entry" >&2; exit 1; }
     order=$(efibootmgr | sed -n 's/^BootOrder: //p')
     case "$order" in
       "$num"|"$num",*) ;;
@@ -138,17 +148,17 @@ let
     esac
     order=$(efibootmgr | sed -n 's/^BootOrder: //p')
     case "$order" in
-      "$num"|"$num",*) echo "aarambh: boot menu is first in the boot order ($order)" ;;
-      *) echo "aarambh: the firmware kept its own boot order ($order)" >&2; exit 1 ;;
+      "$num"|"$num",*) echo "grub-menu: boot menu is first in the boot order ($order)" ;;
+      *) echo "grub-menu: the firmware kept its own boot order ($order)" >&2; exit 1 ;;
     esac
   '';
 in
 {
   # Again at every boot, in case the firmware put GRUB back in front.
-  systemd.services.aarambh-boot-order = {
-    description = "Keep the Aarambh boot menu first in the firmware boot order";
+  systemd.services.grub-menu-boot-order = {
+    description = "Keep the GRUB Menu first in the firmware boot order";
     wantedBy = [ "multi-user.target" ];
-    unitConfig.ConditionPathExists = "${esp}/EFI/aarambh/aarambh.efi";
+    unitConfig.ConditionPathExists = "${esp}/EFI/grub-menu/grub-menu.efi";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = firstInOrder;
@@ -156,6 +166,6 @@ in
   };
 
   boot.loader.grub.extraInstallCommands = ''
-    ${install} || echo "warning: could not set up the Aarambh boot menu; GRUB stays the boot loader" >&2
+    ${install} || echo "warning: could not set up the GRUB Menu; GRUB stays the boot loader" >&2
   '';
 }

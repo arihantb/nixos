@@ -1,4 +1,10 @@
-{ inputs, lib, pkgs, host, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  host,
+  ...
+}:
 let
   # Use the nixpkgs pinned by Hyprland's flake so `mesa` matches Hyprland.
   hyprland-pkgs = inputs.hyprland.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};

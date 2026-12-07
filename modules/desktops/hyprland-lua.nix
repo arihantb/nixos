@@ -33,7 +33,10 @@ let
     let
       parts = splitString "," s;
     in
-    map trim (lib.take (n - 1) parts ++ lib.optional (lib.length parts >= n) (concatStringsSep "," (lib.drop (n - 1) parts)));
+    map trim (
+      lib.take (n - 1) parts
+      ++ lib.optional (lib.length parts >= n) (concatStringsSep "," (lib.drop (n - 1) parts))
+    );
   isInt = s: builtins.match "-?[0-9]+" s != null;
   isNum = s: builtins.match "-?[0-9]+(\\.[0-9]+)?" s != null;
   num = s: if isInt s then lib.toInt s else builtins.fromJSON s;
@@ -167,7 +170,9 @@ let
   keysOf =
     vars: mods: key:
     let
-      given = map lib.toUpper (words (lib.replaceStrings (lib.attrNames vars) (lib.attrValues vars) mods));
+      given = map lib.toUpper (
+        words (lib.replaceStrings (lib.attrNames vars) (lib.attrValues vars) mods)
+      );
       known = filter (m: lib.elem m given) modOrder;
       unknown = lib.subtractLists modOrder given;
       k = if lib.stringLength key == 1 then lib.toUpper key else key;
@@ -206,6 +211,7 @@ let
     noblur = "no_blur";
     noshadow = "no_shadow";
     nofocus = "no_focus";
+    suppressevent = "suppress_event";
   };
   effect =
     text:
@@ -340,7 +346,8 @@ let
     "env"
     "windowrule"
     "layerrule"
-  ] ++ lib.attrNames flagsOf;
+  ]
+  ++ lib.attrNames flagsOf;
 
   # The runtime helpers: also used by scripts and the waifu shell through
   # `hyprctl eval`, which runs in the same Lua state as this config.
@@ -401,7 +408,9 @@ in
       list = k: attrs.${k} or [ ];
       lines = f: xs: concatMapStringsSep "\n" f xs;
       section = title: body: lib.optionalString (body != "") "\n-- ${title}\n${body}\n";
-      binds = lines (x: x) (lib.concatMap (kind: map (bindLine vars kind) (list kind)) (lib.attrNames flagsOf));
+      binds = lines (x: x) (
+        lib.concatMap (kind: map (bindLine vars kind) (list kind)) (lib.attrNames flagsOf)
+      );
       envs = lines (
         e:
         let
@@ -421,8 +430,12 @@ in
       )
     )
     + section "Binds" binds
-    + section "Window rules" (lines (x: x) (mergeRules "hl.window_rule" (map windowRule (list "windowrule"))))
-    + section "Layer rules" (lines (x: x) (mergeRules "hl.layer_rule" (map layerRule (list "layerrule"))))
+    + section "Window rules" (
+      lines (x: x) (mergeRules "hl.window_rule" (map windowRule (list "windowrule")))
+    )
+    + section "Layer rules" (
+      lines (x: x) (mergeRules "hl.layer_rule" (map layerRule (list "layerrule")))
+    )
     + section "Autostart" ''
       hl.on("hyprland.start", function()
       ${lines (c: "  hl.exec_cmd(${inline c})") starts}

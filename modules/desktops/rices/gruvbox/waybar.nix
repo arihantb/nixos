@@ -9,7 +9,14 @@
 
   modules-left = [ "hyprland/workspaces" ];
   modules-center = [ "clock" ];
-  modules-right = [ "pulseaudio" "network" "memory" "cpu" "battery" "tray" ];
+  modules-right = [
+    "pulseaudio"
+    "network"
+    "memory"
+    "cpu"
+    "battery"
+    "tray"
+  ];
 
   "hyprland/workspaces".format = "{name}";
   clock.format = "{:%a %d %b  %I:%M %p}";

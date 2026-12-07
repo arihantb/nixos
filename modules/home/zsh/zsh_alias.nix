@@ -6,7 +6,6 @@
       c = "clear";
       cd = "z";
       cat = "bat";
-      code = "codium";
       diff = "delta --diff-so-fancy --side-by-side";
       less = "bat";
       y = "yazi";
@@ -20,7 +19,7 @@
       tree = "eza --tree --group-directories-first";
 
       # Nixos
-      cdnix = "cd /nixos && codium /nixos";
+      cdnix = "cd /nixos";
       nixconf = "nvim /nixos";
       nix-switch = "nh os switch";
       nix-update = "nh os switch --update";

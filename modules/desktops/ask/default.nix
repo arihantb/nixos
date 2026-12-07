@@ -98,9 +98,11 @@ let
     import QtQuick
 
     QtObject {
-    ${lib.concatStrings (
-      lib.mapAttrsToList (k: v: "    readonly property var ${k}: ${builtins.toJSON v}\n") look
-    )}}
+    ${
+      lib.concatStrings (
+        lib.mapAttrsToList (k: v: "    readonly property var ${k}: ${builtins.toJSON v}\n") look
+      )
+    }}
   '';
 
   shellConfig = pkgs.runCommand "quick-ask-${name}" { } ''

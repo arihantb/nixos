@@ -93,13 +93,12 @@ let
       # Only programs, launcher entries and themes: no D-Bus or systemd units.
       profile = pkgs.buildEnv {
         name = "desktop-${name}-profile";
-        paths =
-          [
-            (lib.hiPrio wrapped)
-            pkgs.kitty
-          ]
-          ++ cfg.packages
-          ++ lib.mapAttrsToList (_: w: w.package) cfg.wrap;
+        paths = [
+          (lib.hiPrio wrapped)
+          pkgs.kitty
+        ]
+        ++ cfg.packages
+        ++ lib.mapAttrsToList (_: w: w.package) cfg.wrap;
         pathsToLink = [
           "/bin"
           "/share/applications"

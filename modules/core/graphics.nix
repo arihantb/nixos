@@ -1,4 +1,9 @@
-{ config, lib, host, ... }:
+{
+  config,
+  lib,
+  host,
+  ...
+}:
 
 let
   # GPUs and their bus IDs, from hosts/<name>/host.nix.

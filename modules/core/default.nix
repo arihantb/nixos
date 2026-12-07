@@ -1,7 +1,7 @@
 { ... }:
 {
   imports = [
-    ./aarambh.nix
+    ./grub-menu.nix
     ./bluetooth.nix
     ./bootloader.nix
     ./console-font.nix

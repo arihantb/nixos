@@ -68,7 +68,6 @@
     "ALT, Return, exec, [float; size 1111 700] kitty"
     "$mainMod SHIFT, Return, exec, [fullscreen] kitty"
     "$mainMod, B, exec, [workspace 1 silent] zen-beta"
-    "$mainMod, D, exec, app-launcher"
     "$mainMod, S, exec, quick-ask" # ask an AI: command, nix package, quick fact
     "$mainMod, E, exec, kitty -e yazi"
     "ALT, E, exec, [float; size 1111 700] kitty -e yazi"
@@ -195,6 +194,11 @@
   ];
 
   windowrule = [
+    # Apps may not maximize themselves: kitty remembers the state of its last
+    # window, so after one maximized kitty every new one covered the screen
+    # instead of tiling. SUPER+SHIFT+F still maximizes.
+    "suppressevent maximize, class:.*"
+
     "float, class:^(imv)$"
     "float, class:^(mpv)$"
     "idleinhibit focus, class:^(mpv)$"

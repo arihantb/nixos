@@ -12,7 +12,8 @@
     package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
     # Use the portal package provided by Hyprland.
-    portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+    portalPackage =
+      inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
   };
 
   xdg.portal = {

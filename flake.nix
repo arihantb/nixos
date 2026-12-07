@@ -35,7 +35,8 @@
     };
   };
 
-  outputs = { nixpkgs, ... }@inputs:
+  outputs =
+    { nixpkgs, ... }@inputs:
     let
       system = "x86_64-linux";
 
@@ -55,7 +56,16 @@
           host = import (./hosts + "/${hostname}/host.nix");
           inherit (host) username;
           version = host.stateVersion;
-          args = { inherit inputs username hostname version system host; };
+          args = {
+            inherit
+              inputs
+              username
+              hostname
+              version
+              system
+              host
+              ;
+          };
         in
         nixpkgs.lib.nixosSystem {
           specialArgs = args;

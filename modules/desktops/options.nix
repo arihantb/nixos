@@ -44,8 +44,7 @@ let
     jq # display-mode reads `hyprctl -j`
 
     powerMenuMode
-    # SUPER+D, SUPER+V and SUPER+SHIFT+ESCAPE run these; a desktop can ship its own.
-    (pkgs.writeShellScriptBin "app-launcher" "pkill rofi || exec rofi -show drun")
+    # SUPER+V and SUPER+SHIFT+ESCAPE run these; a desktop can ship its own.
     (pkgs.writeShellScriptBin "clipboard-menu" "cliphist list | rofi -dmenu | cliphist decode | wl-copy")
     (script "power-menu" ./scripts/power-menu.sh)
     (script "display-mode" ./scripts/display-mode.sh) # projector: extend / mirror / external only (SUPER+SHIFT+P)

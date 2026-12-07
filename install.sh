@@ -311,6 +311,21 @@ extra-trusted-public-keys = hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM
         nixos-rebuild boot --flake ".#$hostname" --cores "$cores" --max-jobs "$max_jobs"
 }
 
+# A fresh install boots with systemd-boot; this configuration uses GRUB (plus
+# the GRUB Menu). Left in place, the firmware keeps starting systemd-boot,
+# which only lists the generations from before this build.
+remove_systemd_boot() {
+    # The EFI partition is readable only by root.
+    sudo test -e "$esp/loader/loader.conf" -o -e "$esp/EFI/systemd" || return 0
+    if ! sudo test -e "$esp/EFI/NixOS${esp//\//-}/grubx64.efi"; then
+        echo -e "${YELLOW}Warning:${NORMAL} GRUB is not on the EFI partition, so the old boot loader (systemd-boot) stays."
+        return 0
+    fi
+    echo -e "\nRemoving the old boot loader (systemd-boot) from the fresh install"
+    sudo bootctl --esp-path="$esp" remove ||
+        echo -e "${YELLOW}Warning:${NORMAL} could not remove it; run: sudo bootctl remove"
+}
+
 finish() {
     echo -e "\n${GREEN}Done!${NORMAL} The new system starts after a reboot."
     if [[ $new_host -eq 1 ]]; then
@@ -333,6 +348,7 @@ main() {
     create_directories
     create_swap
     build
+    remove_systemd_boot
     finish
 }
 

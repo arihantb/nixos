@@ -4,15 +4,11 @@
     ## CLI
     eza # ls replacement (used by aliases/fzf previews)
     fd # find replacement
-    ripgrep # grep replacement
-    tldr
-    unzip
     wget
-    xdg-utils
     nixfmt # nix formatter
 
     # display
-    wlr-randr
+    waypipe
 
     ## Apps (light, keyboard-driven)
     mpv # video / audio

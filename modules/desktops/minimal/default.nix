@@ -14,7 +14,6 @@ let
   hiddenApps = with pkgs; {
     mpv = mpv; # video: GUI player
     cups = cups; # "Manage Printing" (opens the CUPS web page)
-    codium = vscodium;
     remote-viewer = virt-viewer;
     virt-manager = virt-manager; # VMs: `virsh` instead
     "org.kde.okular" = kdePackages.okular; # PDF: `tdf` instead
@@ -72,7 +71,9 @@ let
     buildInputs = [ pkgs.gtk3 ];
     installPhase = ''
       mkdir -p $out/bin
-      printf '#!/bin/sh\nexec ${pkgs.python3.withPackages (p: [ p.pygobject3 ])}/bin/python3 -I ${./calendar.py} "$@"\n' > $out/bin/minimal-calendar
+      printf '#!/bin/sh\nexec ${
+        pkgs.python3.withPackages (p: [ p.pygobject3 ])
+      }/bin/python3 -I ${./calendar.py} "$@"\n' > $out/bin/minimal-calendar
       chmod +x $out/bin/minimal-calendar
     '';
   };

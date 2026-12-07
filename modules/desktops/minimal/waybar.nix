@@ -28,7 +28,9 @@ let
   '';
 
   # Open a TUI in a floating kitty window (same size as the Hyprland keybinds use).
-  tui = cmd: "hyprctl dispatch 'hl.dsp.exec_cmd(\"kitty -e ${cmd}\", { float = true, size = \"1111 700\" })'";
+  tui =
+    cmd:
+    "hyprctl dispatch 'hl.dsp.exec_cmd(\"kitty -e ${cmd}\", { float = true, size = \"1111 700\" })'";
 
   # Fixed width (in characters) with right-aligned text so neighbouring modules
   # never shift. Click/scroll actions are added per module.

@@ -106,11 +106,11 @@ let
   '';
 
   # The shared keys (../../common.nix) open the shell instead of rofi:
-  # SUPER+D the launcher, SUPER+SHIFT+ESCAPE the power menu, SUPER+V the
-  # clipboard history, SUPER+F1 the keybinds; SUPER+SHIFT+B hides the bar.
-  shellKey = name: args: lib.hiPrio (pkgs.writeShellScriptBin name "exec ${shellctl}/bin/shellctl ${args}");
+  # SUPER+SHIFT+ESCAPE the power menu, SUPER+V the clipboard history,
+  # SUPER+F1 the keybinds; SUPER+SHIFT+B hides the bar.
+  shellKey =
+    name: args: lib.hiPrio (pkgs.writeShellScriptBin name "exec ${shellctl}/bin/shellctl ${args}");
   shellKeys = [
-    (shellKey "app-launcher" "panels toggle launcher")
     (shellKey "power-menu" "panels toggle power")
     (shellKey "clipboard-menu" "panels toggle clipboard")
     (shellKey "show-keybinds" "panels toggle keys")
@@ -158,14 +158,12 @@ let
   # ---- fastfetch ----
 
   # The wallpaper's face, rounded, as the logo.
-  fetchLogo =
-    pkgs.runCommand "waifu-fetch-logo.png" { nativeBuildInputs = [ pkgs.imagemagick ]; }
-      ''
-        magick ${wallpaper} -gravity north -crop 46%x82%+0+0 +repage \
-          -resize 480x480^ -gravity center -extent 480x480 \
-          \( -size 480x480 xc:none -fill white -draw "roundrectangle 0,0 479,479 56,56" \) \
-          -compose DstIn -composite $out
-      '';
+  fetchLogo = pkgs.runCommand "waifu-fetch-logo.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+    magick ${wallpaper} -gravity north -crop 46%x82%+0+0 +repage \
+      -resize 480x480^ -gravity center -extent 480x480 \
+      \( -size 480x480 xc:none -fill white -draw "roundrectangle 0,0 479,479 56,56" \) \
+      -compose DstIn -composite $out
+  '';
   fastfetchConfig = pkgs.replaceVars ./fastfetch.jsonc { logo = fetchLogo; };
 
   # ---- Lock screen ----
@@ -311,32 +309,32 @@ in
     packages =
       shellKeys
       ++ (with pkgs; [
-      gtkTheme
-      iconTheme
-      cursors
+        gtkTheme
+        iconTheme
+        cursors
 
-      waifuShell
-      shellctl
-      hyprpicker # colour picker (quick settings, launcher "!")
-      musicToggle
-      forceKill
-      cava
-      pavucontrol # volume mixer (bar right-click)
+        waifuShell
+        shellctl
+        hyprpicker # colour picker (quick settings, launcher "!")
+        musicToggle
+        forceKill
+        cava
+        pavucontrol # volume mixer (bar right-click)
 
-      waifuDepth
+        waifuDepth
 
-      # Terminal: powerline prompt
-      starship
+        # Terminal: powerline prompt
+        starship
 
-      # Music and films
-      spotify
-      spotify-player # Spotify in the terminal
-      netflix
-      stremio-linux-shell # films and series
-      miru # anime streaming
-      ani-cli # anime from the terminal
-      (lib.hiPrio mpv)
-    ]);
+        # Music and films
+        spotify
+        spotify-player # Spotify in the terminal
+        netflix
+        stremio-linux-shell # films and series
+        miru # anime streaming
+        ani-cli # anime from the terminal
+        (lib.hiPrio mpv)
+      ]);
 
     # The shell is the notification daemon too.
     notificationDaemon = "${waifuShell}/bin/waifu-shell --no-duplicate";
@@ -421,7 +419,18 @@ in
       selectFg = "#2b1026";
       smallSize = 12;
       prompt = "";
-      spinner = [ "⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏" ];
+      spinner = [
+        "⠋"
+        "⠙"
+        "⠹"
+        "⠸"
+        "⠼"
+        "⠴"
+        "⠦"
+        "⠧"
+        "⠇"
+        "⠏"
+      ];
     };
 
     hyprland = {
@@ -530,6 +539,7 @@ in
         "$mainMod, N, exec, shellctl panels toggle center"
         "$mainMod SHIFT, N, exec, shellctl notifications clear"
         "$mainMod, Tab, exec, shellctl panels toggle overview"
+        "$mainMod, D, exec, shellctl panels toggle launcher"
         "$mainMod, M, exec, music-toggle"
         "$mainMod SHIFT, M, exec, shellctl panels toggle media"
         "$mainMod SHIFT, W, exec, shellctl panels toggle picker"
