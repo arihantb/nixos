@@ -36,7 +36,7 @@ let
   };
 
   tuigreet = lib.escapeShellArgs [
-    "${pkgs.greetd.tuigreet}/bin/tuigreet"
+    "${pkgs.tuigreet}/bin/tuigreet"
     "--sessions"
     "/etc/desktop-sessions"
     "--cmd"

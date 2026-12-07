@@ -1,6 +1,6 @@
 * {
-  font-family: "JetBrainsMono Nerd Font";
-  font-size: 15px;
+  font-family: "Maple Mono NF";
+  font-size: 14px;
   border: none;
   border-radius: 0;
   min-height: 0;
@@ -11,13 +11,25 @@ window#waybar {
   color: #cccccc;
 }
 
+/* No hover effect or fade: GTK's button hover/transition is overridden. */
 #workspaces button {
   padding: 0 8px;
   color: #cccccc;
   background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  transition: none;
 }
 
-#workspaces button.active {
+#workspaces button:hover {
+  color: #cccccc;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+#workspaces button.active,
+#workspaces button.active:hover {
   color: #000000;
   background: #cccccc;
 }

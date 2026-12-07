@@ -1,6 +1,6 @@
 configuration {
   modi: "drun,run,window";
-  font: "JetBrainsMono Nerd Font 13";
+  font: "Maple Mono NF 10.5";
   show-icons: true;
   icon-theme: "Papirus-Dark";
   terminal: "kitty";

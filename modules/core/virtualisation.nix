@@ -17,13 +17,7 @@
         # Enable Trusted Protocol Module (TPM) emulation for VMs.
         swtpm.enable = true;
 
-        # Enable UEFI firmware support (for modern VM booting).
-        ovmf.enable = true;
-
-        ovmf.packages = with pkgs; [
-          # Use the full-featured OVMF UEFI firmware image.
-          OVMFFull.fd
-        ];
+        # UEFI firmware (OVMF) for VMs now ships with QEMU, nothing to enable.
       };
     };
 
@@ -56,6 +50,6 @@
     win-spice
 
     # VirtIO drivers for Windows VMs (for better performance).
-    win-virtio
+    virtio-win
   ];
 }

@@ -1,10 +1,15 @@
-{ config, ... }:
+{ config, lib, host, ... }:
 
 let
-  # Import GPU bus IDs (intelBusId, nvidiaBusId, amdgpuBusId) from a local Nix file.
-  gpuBusIds = import ./gpu-bus-id.nix;
+  # GPUs and their bus IDs, from hosts/<name>/host.nix.
+  gpu = host.graphics or { };
+  intelBusId = gpu.intelBusId or "";
+  amdgpuBusId = gpu.amdgpuBusId or "";
+
+  # PRIME offload needs an integrated GPU to draw the desktop.
+  offload = intelBusId != "" || amdgpuBusId != "";
 in
-{
+lib.mkIf (gpu.nvidia or false) {
   hardware = {
     nvidia = {
       # Use kernel mode-setting (KMS) for better multi-monitor support and smoother graphics.
@@ -17,7 +22,7 @@ in
 
       # Fine-grained power management. Turns off GPU when not in use.
       # Experimental and only works on modern Nvidia GPUs (Turing or newer).
-      powerManagement.finegrained = true;
+      powerManagement.finegrained = offload;
 
       # Use the NVidia open source kernel module (not to be confused with the independent third-party "nouveau" open source driver).
       # Support is limited to the Turing and later architectures.
@@ -31,7 +36,7 @@ in
       # Nvidia Optimus PRIME is a technology developed by Nvidia to optimize the power consumption and performance of laptops equipped with their GPUs.
       # It seamlessly switches between the integrated graphics, usually from Intel, for lightweight tasks to save power, and the discrete Nvidia GPU for performance-intensive tasks like gaming or video editing.
       # By dynamically balancing graphics power and battery life, Optimus provides the best of both worlds, ensuring that users get longer battery life without sacrificing graphical performance.
-      prime = {
+      prime = lib.mkIf offload {
         offload = {
           # Enable PRIME offloading (use Intel by default, offload apps to Nvidia when needed).
           enable = true;
@@ -40,11 +45,12 @@ in
           enableOffloadCmd = true;
         };
 
-        # Set Intel GPU bus ID (needed for PRIME to know which GPU is the "primary").
-        intelBusId = gpuBusIds.intelBusId;
+        # Integrated GPU bus ID (Intel or AMD: PRIME's "primary" GPU).
+        intelBusId = lib.mkIf (intelBusId != "") intelBusId;
+        amdgpuBusId = lib.mkIf (amdgpuBusId != "") amdgpuBusId;
 
         # Set Nvidia GPU bus ID (needed for offloading and X11 config).
-        nvidiaBusId = gpuBusIds.nvidiaBusId;
+        nvidiaBusId = gpu.nvidiaBusId;
       };
 
       # Use the stable version of the Nvidia driver.

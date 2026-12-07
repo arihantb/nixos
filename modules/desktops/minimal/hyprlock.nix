@@ -34,7 +34,7 @@ pkgs.writeText "hyprlock.conf" ''
       font_color = rgb(${login.text})
       check_color = rgb(${login.border})
       fail_color = rgb(${login.error})
-      font_family = JetBrainsMono Nerd Font
+      font_family = Maple Mono NF
       fail_text =
       placeholder_text =
       dots_text_format = *
@@ -51,8 +51,8 @@ pkgs.writeText "hyprlock.conf" ''
       monitor =
       text = cmd[update:0] ${title}
       color = rgb(${login.border})
-      font_size = 12
-      font_family = JetBrainsMono Nerd Font
+      font_size = 11
+      font_family = Maple Mono NF
       position = 0, 20
       halign = center
       valign = center
@@ -63,8 +63,8 @@ pkgs.writeText "hyprlock.conf" ''
       monitor =
       text = Enter: unlock   Esc: clear
       color = rgb(${login.hint})
-      font_size = 12
-      font_family = JetBrainsMono Nerd Font
+      font_size = 11
+      font_family = Maple Mono NF
       position = 10, 0
       halign = left
       valign = bottom

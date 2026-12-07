@@ -9,6 +9,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # A newer nixpkgs only for the waifu desktop's shell: Quickshell and the Qt
+    # modules it loads (multimedia for sounds, shadertools for its shaders).
+    nixpkgs-shell.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     hyprland.url = "github:hyprwm/Hyprland";
     hypr-contrib = {
       url = "github:hyprwm/contrib";
@@ -33,31 +37,48 @@
 
   outputs = { nixpkgs, ... }@inputs:
     let
-      username = "arihant";
-      hostname = "nixos";
       system = "x86_64-linux";
-      version = "25.05";
+
+      # One configuration per folder in ./hosts that has a host.nix (made by
+      # ./install.sh). The folder name is the machine's hostname, so
+      # `nixos-rebuild --flake .` and `nh os` pick the right one by themselves.
+      hostNames = builtins.attrNames (
+        nixpkgs.lib.filterAttrs (
+          name: type: type == "directory" && builtins.pathExists (./hosts + "/${name}/host.nix")
+        ) (builtins.readDir ./hosts)
+      );
+
+      mkHost =
+        hostname:
+        let
+          # What differs between machines: user, themes, GPU, boot partition.
+          host = import (./hosts + "/${hostname}/host.nix");
+          inherit (host) username;
+          version = host.stateVersion;
+          args = { inherit inputs username hostname version system host; };
+        in
+        nixpkgs.lib.nixosSystem {
+          specialArgs = args;
+          modules = [
+            (./hosts + "/${hostname}/configuration.nix")
+            inputs.home-manager.nixosModules.home-manager
+            {
+              nixpkgs.hostPlatform = system;
+              nixpkgs.config.allowUnfree = true;
+              nixpkgs.overlays = [ inputs.claude-code.overlays.default ];
+
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "backup";
+                extraSpecialArgs = args;
+                users.${username} = import ./modules/home;
+              };
+            }
+          ];
+        };
     in
     {
-      nixosConfigurations.${hostname} = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = { inherit inputs username hostname version system; };
-        modules = [
-          ./hosts/${hostname}/configuration.nix
-          inputs.home-manager.nixosModules.home-manager
-          {
-            nixpkgs.config.allowUnfree = true;
-            nixpkgs.overlays = [ inputs.claude-code.overlays.default ];
-
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "backup";
-              extraSpecialArgs = { inherit inputs username hostname version system; };
-              users.${username} = import ./modules/home;
-            };
-          }
-        ];
-      };
+      nixosConfigurations = nixpkgs.lib.genAttrs hostNames mkHost;
     };
 }

@@ -16,5 +16,8 @@
 
     # OpenVPN
     nm-applet.enable = true;
+
+    # tmux
+    tmux.enable = true;
   };
 }

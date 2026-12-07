@@ -3,7 +3,7 @@ let
   size = 16; # pixels per em
 
   font =
-    pkgs.runCommand "jetbrains-mono-console"
+    pkgs.runCommand "maple-mono-console"
       {
         nativeBuildInputs = [
           pkgs.otf2bdf
@@ -13,7 +13,7 @@ let
       ''
         # otf2bdf returns a glyph count as its exit status.
         otf2bdf -p ${toString size} -r 72 -o font.bdf \
-          ${pkgs.nerd-fonts.jetbrains-mono}/share/fonts/truetype/NerdFonts/JetBrainsMono/JetBrainsMonoNerdFontMono-Regular.ttf || true
+          ${pkgs.maple-mono.NF}/share/fonts/truetype/MapleMono-NF-Regular.ttf || true
         test -s font.bdf
 
         # bdf2psf wants the exact cell width, in tenths of a pixel.
@@ -26,9 +26,9 @@ let
         # 256 glyphs: with 512 the console loses its bright colours.
         bdf2psf --fb font.bdf $data/standard.equivalents \
           $data/ascii.set+$data/linux.set 256 \
-          $out/share/consolefonts/jetbrains-mono.psfu
+          $out/share/consolefonts/maple-mono.psfu
       '';
 in
 {
-  console.font = "${font}/share/consolefonts/jetbrains-mono.psfu";
+  console.font = "${font}/share/consolefonts/maple-mono.psfu";
 }

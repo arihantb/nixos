@@ -1,6 +1,9 @@
 { pkgs, version, ... }:
 {
   nix = {
+    # Newest Nix release instead of the (older) default stable one.
+    package = pkgs.nixVersions.latest;
+
     settings = {
       # Deduplicate the Nix store.
       auto-optimise-store = true;

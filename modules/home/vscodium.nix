@@ -51,9 +51,8 @@ let
   };
 in
 {
-  programs.vscode = {
+  programs.vscodium = {
     enable = true;
-    package = pkgs.vscodium;
     profiles.default = {
       extensions = with pkgs.vscode-extensions; [
         # nix language
@@ -130,9 +129,10 @@ in
         "extensions.autoUpdate" = false; # This stuff fixes vscode freaking out when theres an update
         "window.titleBarStyle" = "custom"; # needed otherwise vscode crashes, see https://github.com/NixOS/nixpkgs/issues/246509
         "window.menuBarVisibility" = "toggle";
-        "editor.fontFamily" = "'JetBrainsMono Nerd Font', 'monospace', monospace";
-        "terminal.integrated.fontFamily" = "'JetBrainsMono Nerd Font'";
-        "editor.fontSize" = 18;
+        "editor.fontFamily" = "'Maple Mono NF', monospace";
+        "terminal.integrated.fontFamily" = "'Maple Mono NF'";
+        "terminal.integrated.fontSize" = 14;
+        "editor.fontSize" = 14;
         "workbench.colorTheme" = "Gruvbox Dark Hard";
         "workbench.iconTheme" = "material-icon-theme";
         "material-icon-theme.folders.theme" = "classic";

@@ -11,15 +11,13 @@
     fstrim.enable = true;
 
     # Cap the systemd journal so it never grows large or slows boot.
-    journald.extraConfig = ''
-      SystemMaxUse=100M
-      RuntimeMaxUse=50M
-    '';
+    journald.settings.Journal = {
+      SystemMaxUse = "100M";
+      RuntimeMaxUse = "50M";
+    };
 
     # Ignore short presses of the power button.
-    logind.extraConfig = ''
-      HandlePowerKey=ignore
-    '';
+    logind.settings.Login.HandlePowerKey = "ignore";
   };
 
   systemd = {
@@ -28,7 +26,7 @@
     network.wait-online.enable = false;
 
     # Don't hang on shutdown when a service is slow to stop.
-    extraConfig = "DefaultTimeoutStopSec=10s";
-    user.extraConfig = "DefaultTimeoutStopSec=10s";
+    settings.Manager.DefaultTimeoutStopSec = "10s";
+    user.settings.Manager.DefaultTimeoutStopSec = "10s";
   };
 }

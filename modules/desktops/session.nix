@@ -1,13 +1,12 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   hyprland = config.programs.hyprland.package;
-  toHyprconf = inputs.home-manager.lib.hm.generators.toHyprconf;
+  hyprlandLua = import ./hyprland-lua.nix { inherit lib; };
 
   # Environment shared by all desktops: run apps natively on Wayland.
   commonEnvironment = {
@@ -35,20 +34,27 @@ let
   mkSession =
     name: cfg:
     let
-      hyprConf = pkgs.writeText "hyprland-${name}.conf" (
-        ''
-          exec-once = ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all && systemctl --user start hyprland-session.target
-        ''
-        + toHyprconf {
-          attrs = cfg.hyprland;
-          importantPrefixes = [
-            "$"
-            "bezier"
-            "name"
-            "source"
-          ];
-        }
-      );
+      # Hyprland only reads Lua configs since 0.57; ./hyprland-lua.nix translates
+      # the settings, and the build fails if Hyprland reports any error in them.
+      hyprConf =
+        pkgs.runCommand "hyprland-${name}.lua"
+          {
+            config = hyprlandLua.generate {
+              attrs = cfg.hyprland;
+              startup = [
+                "${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all && systemctl --user start hyprland-session.target"
+              ];
+            };
+            passAsFile = [ "config" ];
+          }
+          ''
+            cp "$configPath" $out
+            export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
+            if ! ${hyprland}/bin/Hyprland --verify-config --config $out > log 2>&1; then
+              sed -n '/Config parsing result/,$p' log >&2
+              exit 1
+            fi
+          '';
 
       kittyDir = pkgs.runCommand "kitty-${name}" { } ''
         mkdir $out && cp ${cfg.kittyConfig} $out/kitty.conf
@@ -103,13 +109,25 @@ let
         ignoreCollisions = true;
       };
 
+      # Everything the session points at, linked at /etc/desktops/<name> and used
+      # through that path: a rebuild (even `nixos-rebuild test`) swaps the link, so a
+      # running session picks up new configs on `hyprctl reload` or a program restart,
+      # without logging out. Store paths would stay pinned to the login-time build.
+      files = pkgs.linkFarm "desktop-${name}-files" {
+        "profile" = profile;
+        "hyprland.lua" = hyprConf;
+        "kitty" = kittyDir;
+        "xdg" = xdgConfig;
+      };
+      dir = "/etc/desktops/${name}";
+
       environment =
         commonEnvironment
         // {
-          KITTY_CONFIG_DIRECTORY = "${kittyDir}";
+          KITTY_CONFIG_DIRECTORY = "${dir}/kitty";
           XCURSOR_THEME = cfg.theme.cursor;
           XCURSOR_SIZE = toString cfg.theme.cursorSize;
-          DESKTOP_HYPR_CONF = "${hyprConf}";
+          DESKTOP_HYPR_CONF = "${dir}/hyprland.lua";
           DESKTOP_NOTIFYD = cfg.notificationDaemon;
         }
         // cfg.environment;
@@ -134,60 +152,68 @@ let
         font-name = cfg.theme.font;
       };
     in
-    pkgs.writeShellScriptBin "desktop-${name}" ''
-      ${lib.toShellVars environment}
-      export ${toString (lib.attrNames environment)}
-      export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/keyring/ssh"
-      export PATH="${profile}/bin:$PATH"
-      export XDG_DATA_DIRS="${profile}/share:$XDG_DATA_DIRS"
-      export XDG_CONFIG_DIRS="${xdgConfig}:$XDG_CONFIG_DIRS"
-      export XCURSOR_PATH="${profile}/share/icons''${XCURSOR_PATH:+:$XCURSOR_PATH}"
+    {
+      inherit files;
+      launcher = pkgs.writeShellScriptBin "desktop-${name}" ''
+        ${lib.toShellVars environment}
+        export ${toString (lib.attrNames environment)}
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/keyring/ssh"
+        export PATH="${dir}/profile/bin:$PATH"
+        export XDG_DATA_DIRS="${dir}/profile/share:$XDG_DATA_DIRS"
+        export XDG_CONFIG_DIRS="${dir}/xdg:$XDG_CONFIG_DIRS"
+        export XCURSOR_PATH="${dir}/profile/share/icons''${XCURSOR_PATH:+:$XCURSOR_PATH}"
 
-      (
-        set_key() {
-          key="/org/gnome/desktop/interface/$1"
-          [ "$(${pkgs.dconf}/bin/dconf read "$key")" = "$2" ] || ${pkgs.dconf}/bin/dconf write "$key" "$2"
+        (
+          set_key() {
+            key="/org/gnome/desktop/interface/$1"
+            [ "$(${pkgs.dconf}/bin/dconf read "$key")" = "$2" ] || ${pkgs.dconf}/bin/dconf write "$key" "$2"
+          }
+          ${lib.concatStrings (
+            lib.mapAttrsToList (k: v: ''
+              set_key ${k} ${lib.escapeShellArg "'${v}'"}
+            '') interface
+          )}
+          set_key cursor-size ${toString cfg.theme.cursorSize}
+        ) >/dev/null 2>&1 &
+
+        # Leave nothing behind for the next session, even if the user manager stays alive
+        # (e.g. the same user is also logged in on a TTY or over SSH).
+        cleanup() {
+          systemctl --user stop graphical-session.target \
+            'xdg-desktop-portal*.service' 'dbus-*org.freedesktop.Notifications*.service'
+          systemctl --user unset-environment ${toString leftovers}
         }
-        ${lib.concatStrings (
-          lib.mapAttrsToList (k: v: ''
-            set_key ${k} ${lib.escapeShellArg "'${v}'"}
-          '') interface
-        )}
-        set_key cursor-size ${toString cfg.theme.cursorSize}
-      ) >/dev/null 2>&1 &
+        trap cleanup EXIT
+        trap 'exit 0' HUP INT TERM
 
-      # Leave nothing behind for the next session, even if the user manager stays alive
-      # (e.g. the same user is also logged in on a TTY or over SSH).
-      cleanup() {
-        systemctl --user stop graphical-session.target \
-          'xdg-desktop-portal*.service' 'dbus-*org.freedesktop.Notifications*.service'
-        systemctl --user unset-environment ${toString leftovers}
-      }
-      trap cleanup EXIT
-      trap 'exit 0' HUP INT TERM
+        # start-hyprland: the watchdog Hyprland asks to be started by (crash recovery).
+        ${pkgs.systemd}/bin/systemd-cat -t desktop-${name} ${hyprland}/bin/start-hyprland --path ${hyprland}/bin/Hyprland -- --config ${dir}/hyprland.lua
+      '';
+    };
 
-      ${pkgs.systemd}/bin/systemd-cat -t desktop-${name} ${hyprland}/bin/Hyprland --config ${hyprConf}
-    '';
-
-  launchers = lib.mapAttrs mkSession config.desktops;
+  sessions = lib.mapAttrs mkSession config.desktops;
 in
 {
   # Only the small launcher scripts are visible system-wide.
-  environment.systemPackages = lib.attrValues launchers;
+  environment.systemPackages = lib.mapAttrsToList (_: s: s.launcher) sessions;
 
-  # Session entries at a stable path, so the login screen remembers the choice across rebuilds.
-  environment.etc = lib.mapAttrs' (
-    name: cfg:
-    lib.nameValuePair "desktop-sessions/${name}.desktop" {
-      text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=${cfg.title}
-        Exec=desktop-${name}
-        DesktopNames=Hyprland
-      '';
-    }
-  ) config.desktops;
+  # Each desktop's programs and configs at a stable path (see `files` above).
+  environment.etc =
+    lib.mapAttrs' (name: s: lib.nameValuePair "desktops/${name}" { source = s.files; }) sessions
+    //
+      # Session entries at a stable path, so the login screen remembers the choice across rebuilds.
+      lib.mapAttrs' (
+        name: cfg:
+        lib.nameValuePair "desktop-sessions/${name}.desktop" {
+          text = ''
+            [Desktop Entry]
+            Type=Application
+            Name=${cfg.title}
+            Exec=desktop-${name}
+            DesktopNames=Hyprland
+          '';
+        }
+      ) config.desktops;
 
   systemd.user.targets.hyprland-session = {
     description = "Hyprland compositor session";
@@ -207,7 +233,9 @@ in
 
   # Logging out ends everything the desktop started, immediately.
   services.logind = {
-    killUserProcesses = true;
-    extraConfig = "UserStopDelaySec=0";
+    settings.Login = {
+      KillUserProcesses = true;
+      UserStopDelaySec = 0;
+    };
   };
 }

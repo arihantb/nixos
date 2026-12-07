@@ -1,0 +1,219 @@
+# The waifu prompt: rounded powerline pills in the desktop's colours.
+#
+#   ╭ [ user] [ ~/dir] [ main ✚2] [ nix-shell  3.12] ────────── [ 3.2s] [ 14:05]
+#   ╰ ❯
+#
+# Line one: who and where, git, the toolchains in this folder; on the right, after a
+# line, how long the last command took, its exit code, background jobs, a low battery
+# and the time. Line two: the cursor, pink (red after a failed command).
+"$schema" = "https://starship.rs/config-schema.json"
+
+palette = "waifu"
+add_newline = true
+command_timeout = 800
+
+format = """
+[╭─](fg:line)\
+[](fg:sakura)\
+$os\
+$username\
+$hostname\
+[](fg:sakura bg:lavender)\
+$directory\
+[](fg:lavender)\
+( [](fg:raised)$git_branch$git_commit$git_state$git_status[](fg:raised))\
+( [](fg:surface)$nix_shell$python$nodejs$rust$golang$c$java$lua$docker_context[](fg:surface))\
+[ ](fg:line)\
+$fill\
+$cmd_duration\
+$status\
+$jobs\
+$battery\
+$time
+[╰─](fg:line)$character"""
+
+[palettes.waifu]
+ink = "#2b1026"
+night = "#0e1219"
+surface = "#242d3a"
+raised = "#313c4b"
+line = "#6b7685"
+fg = "#f0f4f8"
+sub = "#a3adba"
+sakura = "#f4a8df"
+lavender = "#c3b3ff"
+mint = "#8ce0c4"
+peach = "#ffc3a0"
+alert = "#ff7a8e"
+
+# A line from the last pill on the left to the first on the right, drawn in
+# the same colour as the ╭─ ╰─ frame.
+[fill]
+symbol = "─"
+style = "fg:line"
+
+# ---- Pill one: system and user ----
+
+[os]
+disabled = false
+style = "bg:sakura fg:ink"
+format = "[$symbol]($style)"
+
+[os.symbols]
+NixOS = " "
+Linux = " "
+
+[username]
+show_always = true
+style_user = "bg:sakura fg:ink bold"
+style_root = "bg:sakura fg:alert bold"
+format = "[$user ]($style)"
+
+# Only over SSH.
+[hostname]
+ssh_only = true
+style = "bg:sakura fg:ink"
+format = "[@ $hostname ]($style)"
+
+# ---- Pill two: where ----
+
+[directory]
+style = "bg:lavender fg:ink bold"
+read_only_style = "bg:lavender fg:alert"
+format = "[  $path ]($style)[$read_only]($read_only_style)"
+read_only = " "
+truncation_length = 3
+truncation_symbol = "…/"
+home_symbol = "~"
+
+[directory.substitutions]
+"Documents" = " "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+"Videos" = " "
+"Projects" = " "
+"/nixos" = " nixos"
+
+# ---- Pill three: git ----
+
+[git_branch]
+symbol = ""
+style = "bg:raised fg:sakura"
+format = "[ $symbol $branch ]($style)"
+
+[git_commit]
+style = "bg:raised fg:lavender"
+format = "[ $hash$tag ]($style)"
+
+[git_state]
+style = "bg:raised fg:peach"
+format = "[$state( $progress_current/$progress_total) ]($style)"
+
+[git_status]
+style = "bg:raised fg:fg"
+format = "([$all_status$ahead_behind ]($style))"
+conflicted = "[$count ](bg:raised fg:alert)"
+ahead = "[⇡$count ](bg:raised fg:mint)"
+behind = "[⇣$count ](bg:raised fg:peach)"
+diverged = "[⇕⇡$ahead_count⇣$behind_count ](bg:raised fg:peach)"
+untracked = "[?$count ](bg:raised fg:sub)"
+stashed = "[$count ](bg:raised fg:lavender)"
+modified = "[!$count ](bg:raised fg:peach)"
+staged = "[+$count ](bg:raised fg:mint)"
+renamed = "[»$count ](bg:raised fg:lavender)"
+deleted = "[✘$count ](bg:raised fg:alert)"
+
+# ---- Pill four: toolchains in this folder ----
+
+[nix_shell]
+symbol = ""
+style = "bg:surface fg:lavender"
+format = "[ $symbol $name ]($style)"
+heuristic = false
+
+[python]
+symbol = ""
+style = "bg:surface fg:peach"
+format = "[ $symbol ${version}( $virtualenv) ]($style)"
+
+[nodejs]
+symbol = ""
+style = "bg:surface fg:mint"
+format = "[ $symbol $version ]($style)"
+
+[rust]
+symbol = ""
+style = "bg:surface fg:peach"
+format = "[ $symbol $version ]($style)"
+
+[golang]
+symbol = ""
+style = "bg:surface fg:lavender"
+format = "[ $symbol $version ]($style)"
+
+[c]
+symbol = ""
+style = "bg:surface fg:lavender"
+format = "[ $symbol $version ]($style)"
+
+[java]
+symbol = ""
+style = "bg:surface fg:alert"
+format = "[ $symbol $version ]($style)"
+
+[lua]
+symbol = ""
+style = "bg:surface fg:lavender"
+format = "[ $symbol $version ]($style)"
+
+[docker_context]
+symbol = ""
+style = "bg:surface fg:lavender"
+format = "[ $symbol $context ]($style)"
+
+# ---- Right: each fact its own small pill ----
+
+[cmd_duration]
+min_time = 2_000
+style = "bg:raised fg:peach"
+format = "[ ](fg:raised)[ $duration]($style)[](fg:raised)"
+
+[status]
+disabled = false
+style = "bg:raised fg:alert"
+symbol = ""
+not_executable_symbol = ""
+not_found_symbol = "?"
+sigint_symbol = "^C"
+signal_symbol = ""
+map_symbol = true
+format = "[ ](fg:raised)[$symbol $status]($style)[](fg:raised)"
+
+[jobs]
+symbol = ""
+style = "bg:raised fg:lavender"
+format = "[ ](fg:raised)[$symbol $number]($style)[](fg:raised)"
+
+[battery]
+format = "[ ](fg:raised)[$symbol$percentage]($style)[](fg:raised)"
+full_symbol = " "
+charging_symbol = " "
+discharging_symbol = " "
+
+[[battery.display]]
+threshold = 20
+style = "bg:raised fg:alert"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bg:sakura fg:ink bold"
+format = "[ ](fg:sakura)[ $time]($style)[](fg:sakura)"
+
+# ---- Line two ----
+
+[character]
+success_symbol = "[❯](bold fg:sakura)"
+error_symbol = "[❯](bold fg:alert)"
+vimcmd_symbol = "[❮](bold fg:lavender)"

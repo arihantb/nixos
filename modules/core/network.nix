@@ -19,6 +19,13 @@
     ];
 
     # Nothing listens for incoming connections, so open no ports.
-    firewall.enable = true;
+    firewall = {
+      enable = true;
+      allowedTCPPorts = [
+        22
+        5173
+        8080
+      ];
+    };
   };
 }

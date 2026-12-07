@@ -1,13 +1,19 @@
 {
   "$mainMod" = "SUPER";
 
-  monitor = [ "eDP-1,1920x1080@144,0x0,1" ];
+  monitor = [
+    "eDP-1,1920x1080@144,0x0,1"
+    # Samsung S27A800U: 27" 4K, so 1.5x scale (2560x1440 workspace) for readable text,
+    # HDR10 at 10 bits per colour (the most the panel and DisplayPort take; Hyprland
+    # has no 16-bit output). Keep in sync with ./scripts/display-mode.sh.
+    "desc:Samsung Electric Company LS27A800U H4ZRC00094,3840x2160@60,auto-up,1.5,bitdepth,10,cm,hdr,sdrbrightness,1.0,sdrsaturation,1.0"
+    ",preferred,auto-up,1" # external screen above the laptop (SUPER+ALT+P moves it)
+  ];
 
   exec-once = [ "wl-paste --watch cliphist store" ];
 
   input = {
-    kb_layout = "us,fr";
-    kb_options = "grp:alt_caps_toggle";
+    kb_layout = "us";
     numlock_by_default = true;
     repeat_delay = 300;
     repeat_rate = 50;
@@ -28,25 +34,27 @@
     disable_splash_rendering = true;
     force_default_wallpaper = 0;
 
-    # Only redraw when something changes.
-    vfr = true;
+    # (Hyprland only redraws on change by default now: debug.vfr.)
 
     disable_autoreload = true;
     always_follow_on_dnd = true;
-    layers_hog_keyboard_focus = true;
     enable_swallow = true;
     swallow_regex = "^(kitty)$";
     focus_on_activate = true;
-    new_window_takes_over_fullscreen = 2;
+    on_focus_under_fullscreen = 2; # a window that gets focus ends fullscreen
     middle_click_paste = false;
   };
 
   xwayland.force_zero_scaling = true;
 
+  # Keyboard-interactive layers (launchers, menus) keep focus when the mouse moves.
+  layers.layers_hog_keyboard_focus = true;
+
+  # (HDR from apps through the colour-management protocol needs no switch any more.)
+
   dwindle = {
     force_split = 2;
     use_active_for_splits = true;
-    pseudotile = true;
     preserve_split = true;
   };
 
@@ -60,7 +68,8 @@
     "ALT, Return, exec, [float; size 1111 700] kitty"
     "$mainMod SHIFT, Return, exec, [fullscreen] kitty"
     "$mainMod, B, exec, [workspace 1 silent] zen-beta"
-    "$mainMod, D, exec, pkill rofi || rofi -show drun"
+    "$mainMod, D, exec, app-launcher"
+    "$mainMod, S, exec, quick-ask" # ask an AI: command, nix package, quick fact
     "$mainMod, E, exec, kitty -e yazi"
     "ALT, E, exec, [float; size 1111 700] kitty -e yazi"
     "CTRL SHIFT, Escape, exec, [float; size 1111 700] kitty -e btop"
@@ -76,6 +85,8 @@
     "$mainMod SHIFT, F, fullscreen, 1"
     "$mainMod, Space, exec, toggle_float"
     "$mainMod, P, pseudo,"
+    "$mainMod SHIFT, P, exec, display-mode"
+    "$mainMod ALT, P, exec, display-mode move"
     "$mainMod, X, togglesplit,"
     "$mainMod SHIFT, B, exec, toggle_waybar"
 
@@ -85,7 +96,7 @@
     "$mainMod SHIFT, Print, exec, screenshot --swappy"
 
     # clipboard manager
-    "$mainMod, V, exec, cliphist list | rofi -dmenu | cliphist decode | wl-copy"
+    "$mainMod, V, exec, clipboard-menu"
 
     # focus
     "$mainMod, left,  movefocus, l"
@@ -97,8 +108,8 @@
     "$mainMod, k, movefocus, u"
     "$mainMod, l, movefocus, r"
 
-    "CTRL ALT, up, exec, hyprctl dispatch focuswindow floating"
-    "CTRL ALT, down, exec, hyprctl dispatch focuswindow tiled"
+    "CTRL ALT, up, focuswindow, floating"
+    "CTRL ALT, down, focuswindow, tiled"
 
     # workspaces
     "$mainMod, 1, workspace, 1"

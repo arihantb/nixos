@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, host, ... }:
 {
   boot = {
     # Performance-tuned kernel (low-latency scheduler, desktop defaults).
@@ -23,9 +23,6 @@
       "iTCO_vendor_support"
     ];
 
-    # Systemd-based initrd: parallel, faster stage 1.
-    initrd.systemd.enable = true;
-
     # Hide kernel messages on the console.
     consoleLogLevel = 3;
 
@@ -33,15 +30,18 @@
     # supportedFilesystems = [ "ntfs" ];
 
     loader = {
-      # Seconds to wait in the boot menu (enough to pick an older generation, short enough not to notice).
-      timeout = 2;
+      # Seconds GRUB waits. Aarambh (./aarambh.nix) is the boot menu now and only
+      # hands over to GRUB to pick an older generation, so GRUB waits long enough
+      # to choose; Aarambh itself waits 3 s.
+      timeout = 10;
 
       efi = {
         # Allow NixOS to write EFI firmware variables (e.g., to set boot order or entries).
         canTouchEfiVariables = true;
 
-        # Mount point for the EFI System Partition (ESP); this should match `hardware-configuration.nix`.
-        efiSysMountPoint = "/boot/efi";
+        # Mount point for the EFI System Partition (ESP), from hosts/<name>/host.nix;
+        # it matches `hardware-configuration.nix` (/boot/efi here, /boot on a fresh install).
+        efiSysMountPoint = host.esp or "/boot";
       };
 
       grub = {

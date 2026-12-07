@@ -4,13 +4,11 @@
     # Enables the Git.
     enable = true;
 
-    # Sets the global Git username.
-    userName = "arihantb";
+    settings = {
+      # Sets the global Git username and email.
+      user.name = "arihantb";
+      user.email = "arihantbedagkar@gmail.com";
 
-    # Sets the global Git email.
-    userEmail = "arihantbedagkar@gmail.com";
-
-    extraConfig = {
       # Default branch name on new repo.
       init.defaultBranch = "main";
 
@@ -23,24 +21,25 @@
       # Uses default color scheme for moved lines.
       diff.colorMoved = "default";
     };
+  };
 
-    delta = {
-      # A better pager for Git.
-      enable = true;
+  programs.delta = {
+    # A better pager for Git.
+    enable = true;
+    enableGitIntegration = true;
 
-      options = {
-        # Show line numbers in diffs.
-        line-numbers = true;
+    options = {
+      # Show line numbers in diffs.
+      line-numbers = true;
 
-        # Side-by-side diff layout.
-        side-by-side = true;
+      # Side-by-side diff layout.
+      side-by-side = true;
 
-        # Fancy diff formatting.
-        diff-so-fancy = true;
+      # Fancy diff formatting.
+      diff-so-fancy = true;
 
-        # Keyboard navigation for diff hunks.
-        navigate = true;
-      };
+      # Keyboard navigation for diff hunks.
+      navigate = true;
     };
   };
 

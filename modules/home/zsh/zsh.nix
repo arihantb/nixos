@@ -107,6 +107,17 @@
         DISABLE_AUTO_UPDATE=true
         DISABLE_MAGIC_FUNCTIONS=true
 
+        # kitty calls itself xterm-kitty, a name most servers have no terminfo
+        # entry for, so htop, top, less and vim there stop with "unknown
+        # terminal type". Over ssh, use xterm-256color, which every server knows.
+        ssh() {
+          if [[ $TERM == xterm-kitty ]]; then
+            TERM=xterm-256color command ssh "$@"
+          else
+            command ssh "$@"
+          fi
+        }
+
         setopt sharehistory
         setopt hist_ignore_space
         setopt hist_ignore_all_dups
@@ -116,31 +127,60 @@
         setopt hist_expire_dups_first
         setopt hist_verify
 
-        # Minimal, fast prompt: directory, git branch, and a red %# on error.
-        autoload -Uz vcs_info
-        zstyle ':vcs_info:git:*' formats ' %b'
-        setopt prompt_subst
-        PROMPT='%F{blue}%~%f''${vcs_info_msg_0_} %(?.%f.%F{red})%#%f '
+        if [[ -n $WAIFU_SESSION ]] && (( $+commands[starship] )); then
+          # The Waifu desktop: rounded powerline prompt (starship, STARSHIP_CONFIG
+          # set by the desktop), theme colours, and a fastfetch greeting.
+          eval "$(starship init zsh)"
 
-        # Minimal right-side status line (light grey, "|"-separated, no icons):
-        #   exit code (only on failure) | duration (only if >= 2s) | time
-        # Shown only on the current line, so scrollback stays clean.
-        zmodload zsh/datetime
-        setopt transient_rprompt
-        preexec() { _cmd_start=$EPOCHREALTIME }
-        precmd() {
-          local st=$?
-          vcs_info
-          local -a parts
-          (( st )) && parts+=("%F{red}$st%f")
-          if [[ -n $_cmd_start ]]; then
-            local d=$(( EPOCHREALTIME - _cmd_start ))
-            unset _cmd_start
-            (( d >= 2 )) && parts+=("$(printf '%.1fs' $d)")
-          fi
-          parts+=("%D{%H:%M}")
-          RPROMPT="''${(j: | :)parts}"
-        }
+          typeset -gA ZSH_HIGHLIGHT_STYLES
+          ZSH_HIGHLIGHT_STYLES[command]='fg=#c3b3ff,bold'
+          ZSH_HIGHLIGHT_STYLES[builtin]='fg=#c3b3ff'
+          ZSH_HIGHLIGHT_STYLES[alias]='fg=#f4a8df,bold'
+          ZSH_HIGHLIGHT_STYLES[function]='fg=#f4a8df'
+          ZSH_HIGHLIGHT_STYLES[precommand]='fg=#c3b3ff,italic'
+          ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#ffc3a0'
+          ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#ff7a8e'
+          ZSH_HIGHLIGHT_STYLES[path]='fg=#f0f4f8,underline'
+          ZSH_HIGHLIGHT_STYLES[globbing]='fg=#ffc3a0'
+          ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#8ce0c4'
+          ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#8ce0c4'
+          ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#8ce0c4'
+          ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#a3adba'
+          ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#a3adba'
+          ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#f4a8df'
+          ZSH_HIGHLIGHT_STYLES[redirection]='fg=#f4a8df'
+          ZSH_HIGHLIGHT_STYLES[comment]='fg=#6b7685,italic'
+          ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6b7685'
+
+          export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --color=bg+:#242d3a,bg:-1,fg:#f0f4f8,fg+:#f0f4f8,hl:#f4a8df,hl+:#f4a8df,border:#3b4555,label:#c3b3ff,prompt:#f4a8df,pointer:#f4a8df,marker:#8ce0c4,spinner:#c3b3ff,info:#a3adba,header:#c3b3ff --border=rounded --prompt='  ' --pointer='❯' --marker='✿'"
+
+        else
+          # Minimal, fast prompt: directory, git branch, and a red %# on error.
+          autoload -Uz vcs_info
+          zstyle ':vcs_info:git:*' formats ' %b'
+          setopt prompt_subst
+          PROMPT='%F{blue}%~%f''${vcs_info_msg_0_} %(?.%f.%F{red})%#%f '
+
+          # Minimal right-side status line (light grey, "|"-separated, no icons):
+          #   exit code (only on failure) | duration (only if >= 2s) | time
+          # Shown only on the current line, so scrollback stays clean.
+          zmodload zsh/datetime
+          setopt transient_rprompt
+          preexec() { _cmd_start=$EPOCHREALTIME }
+          precmd() {
+            local st=$?
+            vcs_info
+            local -a parts
+            (( st )) && parts+=("%F{red}$st%f")
+            if [[ -n $_cmd_start ]]; then
+              local d=$(( EPOCHREALTIME - _cmd_start ))
+              unset _cmd_start
+              (( d >= 2 )) && parts+=("$(printf '%.1fs' $d)")
+            fi
+            parts+=("%D{%H:%M}")
+            RPROMPT="''${(j: | :)parts}"
+          }
+        fi
 
         # Use fd (https://github.com/sharkdp/fd) for listing path candidates.
         # - The first argument to the function ($1) is the base path to start traversal

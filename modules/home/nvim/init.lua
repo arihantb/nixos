@@ -173,6 +173,13 @@ vim.lsp.config("basedpyright", {
 		config.settings.python = vim.tbl_extend("force", config.settings.python or {}, {
 			pythonPath = python_path(config.root_dir),
 		})
+		-- On an sshfs mount the venv's python can't run here, so point the
+		-- analyzer at its site-packages directly to resolve the imports.
+		local site = config.root_dir and vim.fn.glob(config.root_dir .. "/.venv/lib/python*/site-packages", false, true)
+		if site and #site > 0 then
+			local a = config.settings.basedpyright.analysis
+			a.extraPaths = vim.list_extend(a.extraPaths or {}, site)
+		end
 	end,
 	settings = {
 		basedpyright = {

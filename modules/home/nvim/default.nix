@@ -102,7 +102,7 @@ in
       marksman
 
       # Formatters / linters
-      nixfmt-rfc-style
+      nixfmt
       stylua
       prettierd
       shfmt
@@ -114,7 +114,7 @@ in
       fd
     ];
 
-    extraLuaConfig =
+    initLua =
       ''
         vim.g.copilot_server = "${pkgs.copilot-language-server}/bin/copilot-language-server"
         vim.g.debugpy_python = "${pkgs.python3.withPackages (p: [ p.debugpy ])}/bin/python"

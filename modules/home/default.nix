@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 {
   imports = [
     ./bat.nix
@@ -14,4 +14,11 @@
     ./yazi.nix
     ./zsh
   ];
+
+  # Personal scripts (e.g. `internet`) live here and are callable from anywhere.
+  home.sessionPath = [ "$HOME/.local/bin" ];
+
+  home.sessionVariables = {
+    GRB_LICENSE_FILE = "${config.home.homeDirectory}/gurobi.lic";
+  };
 }

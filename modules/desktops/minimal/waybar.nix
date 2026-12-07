@@ -1,8 +1,10 @@
-{ pkgs }:
+{ pkgs, calendar }:
 let
   # Nvidia dGPU usage + temperature, padded to a fixed width. When the GPU is powered down
   # (runtime suspend), print "off" without calling nvidia-smi, so polling never wakes it up.
+  # No NVIDIA driver (another machine): no output, so waybar hides the module.
   gpuStatus = pkgs.writeShellScript "waybar-gpu" ''
+    command -v nvidia-smi >/dev/null || exit 0
     if [ "$(cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status 2>/dev/null)" != "active" ]; then
       echo "off"
       exit 0
@@ -26,7 +28,7 @@ let
   '';
 
   # Open a TUI in a floating kitty window (same size as the Hyprland keybinds use).
-  tui = cmd: "hyprctl dispatch exec '[float; size 1111 700] kitty -e ${cmd}'";
+  tui = cmd: "hyprctl dispatch 'hl.dsp.exec_cmd(\"kitty -e ${cmd}\", { float = true, size = \"1111 700\" })'";
 
   # Fixed width (in characters) with right-aligned text so neighbouring modules
   # never shift. Click/scroll actions are added per module.
@@ -73,6 +75,7 @@ in
     format = "{:%a %d %b  %I:%M}"; # 12-hour, no AM/PM
     interval = 60;
     align = 0.5;
+    on-click = "${calendar}/bin/minimal-calendar"; # month view, middle of the screen
   };
 
   # "100%" / "mute". Click: mute, right-click: mixer, scroll: volume.
@@ -86,7 +89,7 @@ in
       format-bluetooth-muted = "mute";
       scroll-step = 5;
       on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
-      on-click-right = "pavucontrol";
+      on-click-right = tui "pulsemixer";
     };
 
   # "on" / "off" / connected device's battery % (or its name, truncated to 3 chars), centered.

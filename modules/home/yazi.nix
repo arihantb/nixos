@@ -3,6 +3,8 @@
   programs.yazi = {
     enable = true;
     enableZshIntegration = true;
+    # Keep the `yy` command (the new default is `y`).
+    shellWrapperName = "yy";
     # package = pkgs.yazi-unwrapped;
 
     settings = {

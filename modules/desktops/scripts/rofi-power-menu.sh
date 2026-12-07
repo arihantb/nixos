@@ -38,7 +38,7 @@ icons[cancel]=""
 
 declare -A actions
 actions[lockscreen]="hyprlock"
-actions[logout]="hyprctl dispatch exit"
+actions[logout]="hyprctl dispatch hl.dsp.exit()"
 actions[suspend]="systemctl suspend"
 actions[hibernate]="systemctl hibernate"
 actions[reboot]="systemctl reboot"

@@ -22,7 +22,7 @@ let
       text = $TIME
       color = rgb(235, 219, 178)
       font_size = 80
-      font_family = JetBrainsMono Nerd Font
+      font_family = Maple Mono NF
       position = 0, 140
       halign = center
       valign = center
@@ -36,7 +36,7 @@ let
       inner_color = rgb(40, 40, 40)
       font_color = rgb(235, 219, 178)
       fail_color = rgb(204, 36, 29)
-      font_family = JetBrainsMono Nerd Font
+      font_family = Maple Mono NF
       placeholder_text =
       fail_text =
       fade_on_empty = false
@@ -56,6 +56,7 @@ in
       gruvbox-gtk-theme
       papirus-icon-theme
       bibata-cursors
+      pavucontrol # volume mixer (bar right-click)
     ];
 
     notificationDaemon = "${pkgs.swaynotificationcenter}/bin/swaync -s ${./swaync.css}";
@@ -73,7 +74,7 @@ in
         ];
       };
       rofi = {
-        package = pkgs.rofi-wayland;
+        package = pkgs.rofi;
         args = [
           "-config"
           "${./rofi.rasi}"
@@ -101,6 +102,32 @@ in
       hint = "928374";
       error = "fb4934";
       doubleBorder = true;
+    };
+
+    # SUPER+S answer box: like rofi here, frosted dark box with the yellow
+    # border, the question in a rounded bar, the picked block in yellow.
+    ask = {
+      bg = "#e6282828";
+      fg = "#ebdbb2";
+      hint = "#928374";
+      accent = "#d79921";
+      border = "#d79921";
+      width = 640;
+      radius = 14;
+      inputBg = "#3c3836";
+      inputRadius = 10;
+      inputPadX = 14;
+      inputPadY = 10;
+      codeBg = "#32302f";
+      codeFg = "#ebdbb2";
+      codeBorderWidth = 0;
+      codeRadius = 10;
+      hoverBg = "#d79921";
+      hoverFg = "#282828";
+      selectBg = "#d79921";
+      selectFg = "#282828";
+      prompt = "❯";
+      spinner = [ "⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏" ];
     };
 
     hyprland = {
@@ -152,6 +179,8 @@ in
         "ignorezero, waybar"
         "blur, rofi"
         "ignorezero, rofi"
+        "blur, quick-ask"
+        "ignorezero, quick-ask"
       ];
 
       bind = [
