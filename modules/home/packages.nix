@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, host, ... }:
 {
   home.packages = with pkgs; [
     ## CLI
@@ -15,7 +15,6 @@
     wlr-randr
 
     ## Apps (light, keyboard-driven)
-    mpv # video / audio
     imv # images
     kdePackages.okular # PDF
     jabref # research papers
@@ -55,5 +54,7 @@
     ## AI
     antigravity-cli
     claude-code
-  ];
+  ]
+  # Media player: not on lean machines.
+  ++ lib.optional (!(host.lean or false)) mpv;
 }

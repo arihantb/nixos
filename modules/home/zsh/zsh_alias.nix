@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, host, ... }:
 {
   programs.zsh = {
     shellAliases = {
@@ -6,10 +6,14 @@
       c = "clear";
       cd = "z";
       cat = "bat";
-      code = "codium";
       diff = "delta --diff-so-fancy --side-by-side";
       less = "bat";
       y = "yazi";
+    }
+    // lib.optionalAttrs (!(host.lean or false)) {
+      code = "codium";
+    }
+    // {
       icat = "kitten icat";
       dsize = "du -hs";
       open = "xdg-open";
@@ -20,7 +24,7 @@
       tree = "eza --tree --group-directories-first";
 
       # Nixos
-      cdnix = "cd /nixos && codium /nixos";
+      cdnix = if host.lean or false then "cd /nixos && nvim ." else "cd /nixos && codium /nixos";
       nixconf = "nvim /nixos";
       nix-switch = "nh os switch";
       nix-update = "nh os switch --update";

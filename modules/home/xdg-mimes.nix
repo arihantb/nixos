@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, host, ... }:
 with lib;
 let
   defaultApps = {
@@ -8,11 +8,17 @@ let
     audio = [ "mpv.desktop" ];
     video = [ "mpv.desktop" ];
     directory = [ "yazi.desktop" ];
-    pdf = [ "org.pwmt.zathura.desktop" ];
+    pdf = [ "org.kde.okular.desktop" ];
     terminal = [ "kitty.desktop" ];
   };
 
-  mimeMap = {
+  # No media player on lean machines.
+  mimeMap = removeAttrs mimeMapAll (optionals (host.lean or false) [
+    "audio"
+    "video"
+  ]);
+
+  mimeMapAll = {
     text = [ "text/plain" ];
     image = [
       "image/bmp"

@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, host, ... }:
 {
   services = {
     # dbus-broker: faster drop-in replacement for the reference dbus daemon.
@@ -18,6 +18,14 @@
 
     # Ignore short presses of the power button.
     logind.settings.Login.HandlePowerKey = "ignore";
+
+    # Streams the screen; not on lean machines.
+    sunshine = lib.mkIf (!(host.lean or false)) {
+      enable = true;
+      autoStart = true;
+      capSysAdmin = true;
+      openFirewall = true;
+    };
   };
 
   systemd = {

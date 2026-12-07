@@ -16,6 +16,10 @@
     flake = "/nixos";
   };
 
+  # The system is built from /nixos, not /etc/nixos. Link the flake there so a
+  # plain `sudo nixos-rebuild switch` (which looks in /etc/nixos) uses it too.
+  systemd.tmpfiles.rules = [ "L+ /etc/nixos/flake.nix - - - - /nixos/flake.nix" ];
+
   # A missed weekly clean would otherwise run immediately at boot and compete for disk and CPU.
   systemd = {
     # Usually lands well after boot (random point within an hour).

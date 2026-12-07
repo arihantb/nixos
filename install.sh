@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
-# Sets this machine up with this repo's NixOS configuration.
+# Sets up cfdvs, the lean projects machine (SSH, LaTeX, PDFs, C/C++, Python),
+# from the cfdvs branch of this repo. The laptop's configuration lives on the
+# nixos branch.
 #
-# On a fresh NixOS install: clone the repo, cd into it and run ./install.sh
-# as your normal user (not root). It adds hosts/<hostname>/ for this machine
-# (its hardware config, themes and GPU) and builds the system. Run it again on
-# a machine that is already set up to change its themes.
+# On a fresh NixOS install, as your normal user (not root):
+#   sudo mkdir /nixos && sudo chown "$USER" /nixos
+#   nix-shell -p git --run "git clone -b cfdvs https://github.com/arihantb/nixos.git /nixos"
+#   cd /nixos && ./install.sh
+# It writes hosts/<hostname>/ for this machine (its hardware config, themes and
+# GPU) and builds the system. Run it again on a machine that is already set up
+# to change its themes. Push changes to this machine's config to the cfdvs
+# branch.
 #
 # Options (each one skips its question):
-#   --hostname NAME      machine name (also the folder in hosts/)
-#   --username NAME      your user
+#   --hostname NAME      machine name (also the folder in hosts/), default cfdvs
+#   --username NAME      your user, default arihant
 #   --themes LIST        themes besides "minimal", comma-separated:
-#                        "gruvbox,waifu", "all" or "none"
+#                        "gruvbox,waifu", "all" or "none" (default none)
 #   -h, --help           show this help
 
 set -euo pipefail
 
 # NixOS release every machine is installed with (system.stateVersion).
 STATE_VERSION="27.05"
+
+# This machine and its branch. The config expects the repo at /nixos (nh and
+# /etc/nixos/flake.nix point there).
+DEFAULT_HOSTNAME="cfdvs"
+DEFAULT_USERNAME="arihant"
+BRANCH="cfdvs"
+REPO_DIR="/nixos"
 
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -81,9 +94,20 @@ print_header() {
 checks() {
     [[ $EUID -ne 0 ]] || die "run this as your normal user, not root: ./install.sh"
     [[ -e /etc/NIXOS ]] || die "this is not a NixOS system."
-    command -v git >/dev/null || die "git is missing. Add git to environment.systemPackages in /etc/nixos/configuration.nix and run: sudo nixos-rebuild switch"
+    command -v git >/dev/null || die "git is missing. Get it for this shell with: nix-shell -p git"
     [[ -d /sys/firmware/efi ]] || die "this machine did not start in UEFI mode; this configuration uses an EFI boot loader."
     git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "run this from inside the cloned git repo."
+    [[ "$(pwd -P)" == "$REPO_DIR" ]] || die "the repo must be at $REPO_DIR (it is at $(pwd -P)). Clone it there:
+    sudo mkdir $REPO_DIR && sudo chown \"\$USER\" $REPO_DIR
+    git clone -b $BRANCH https://github.com/arihantb/nixos.git $REPO_DIR"
+
+    local branch
+    branch=$(git branch --show-current)
+    if [[ $branch != "$BRANCH" ]]; then
+        echo -e "${YELLOW}This repo is on branch \"${branch:-detached}\"${NORMAL}; this machine's config is on ${MAGENTA}$BRANCH${NORMAL}."
+        yes_no "Switch to $BRANCH?" y || die "run this on the $BRANCH branch."
+        git checkout "$BRANCH" || die "could not switch to $BRANCH (commit or stash your changes first)."
+    fi
 }
 
 # Root filesystem UUID in a hardware-configuration.nix, to tell machines apart.
@@ -98,7 +122,7 @@ current_root_uuid() {
 get_names() {
     username=${opt_username}
     if [[ -z $username ]]; then
-        ask "Your ${GREEN}username${NORMAL}" "$(id -un)"
+        ask "Your ${GREEN}username${NORMAL}" "$DEFAULT_USERNAME"
         username=$REPLY
     fi
     [[ $username =~ ^[a-z_][a-z0-9_-]*$ ]] || die "\"$username\" is not a valid username."
@@ -106,7 +130,7 @@ get_names() {
     while true; do
         hostname=${opt_hostname}
         if [[ -z $hostname ]]; then
-            ask "This machine's ${GREEN}hostname${NORMAL} (each machine needs its own)" "$(hostname)"
+            ask "This machine's ${GREEN}hostname${NORMAL} (each machine needs its own)" "$DEFAULT_HOSTNAME"
             hostname=$REPLY
         fi
         [[ $hostname =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*$ ]] || die "\"$hostname\" is not a valid hostname (letters, digits and -)."
@@ -228,8 +252,10 @@ write_host() {
         echo -e "\nCreating ${MAGENTA}$host_dir/${NORMAL}"
         if [[ -f /etc/nixos/hardware-configuration.nix ]]; then
             cp /etc/nixos/hardware-configuration.nix "$host_dir/hardware-configuration.nix"
+            sed -i "s|/etc/nixos/configuration.nix|/nixos/$host_dir/configuration.nix|" "$host_dir/hardware-configuration.nix"
         else
             nixos-generate-config --show-hardware-config >"$host_dir/hardware-configuration.nix"
+            sed -i "s|/etc/nixos/configuration.nix|/nixos/$host_dir/configuration.nix|" "$host_dir/hardware-configuration.nix"
         fi
         cp hosts/default.nix "$host_dir/configuration.nix"
     fi
@@ -244,6 +270,10 @@ write_host() {
 # to change it.
 {
   username = "$username";
+
+  # A lean machine for projects only (SSH, LaTeX, PDFs, C/C++, Python): leaves
+  # out VMs, screen streaming, media players and VSCodium.
+  lean = true;
 
   # Desktop themes besides "minimal", which is always installed (it is the
   # login screen's default). Each name is a folder in modules/desktops/rices.
@@ -314,10 +344,11 @@ extra-trusted-public-keys = hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM
 finish() {
     echo -e "\n${GREEN}Done!${NORMAL} The new system starts after a reboot."
     if [[ $new_host -eq 1 ]]; then
-        echo -e "To keep this machine in the repo, commit and push ${MAGENTA}$host_dir/${NORMAL}:"
-        echo -e "    git commit -m \"Add $hostname\" && git push"
+        echo -e "To keep this machine in the repo, commit and push ${MAGENTA}$host_dir/${NORMAL} to ${MAGENTA}$BRANCH${NORMAL}:"
+        echo -e "    git commit -m \"Add $hostname\" && git push origin $BRANCH"
     fi
-    echo -e "Later rebuilds: ${YELLOW}sudo nixos-rebuild switch --flake .${NORMAL}"
+    echo -e "Later rebuilds: ${YELLOW}nh os switch${NORMAL} (or ${YELLOW}sudo nixos-rebuild switch --flake $REPO_DIR${NORMAL})"
+    echo -e "Push config changes to the ${MAGENTA}$BRANCH${NORMAL} branch: ${YELLOW}git push origin $BRANCH${NORMAL}"
     echo
     if yes_no "Reboot now?" y; then systemctl reboot; fi
 }
