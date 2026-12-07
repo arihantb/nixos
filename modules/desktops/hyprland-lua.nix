@@ -157,7 +157,7 @@ let
   };
 
   # Modifiers in a fixed order and single letters upper-case, as the keybind
-  # lists (`show-keybinds`, the waifu launcher) spell them.
+  # list (`show-keybinds`) spells them.
   modOrder = [
     "SUPER"
     "CTRL"
@@ -206,6 +206,7 @@ let
     noblur = "no_blur";
     noshadow = "no_shadow";
     nofocus = "no_focus";
+    suppressevent = "suppress_event";
   };
   effect =
     text:
@@ -342,7 +343,7 @@ let
     "layerrule"
   ] ++ lib.attrNames flagsOf;
 
-  # The runtime helpers: also used by scripts and the waifu shell through
+  # The runtime helpers: also used by scripts through
   # `hyprctl eval`, which runs in the same Lua state as this config.
   prelude = ''
     -- Generated from the desktop's Nix settings (modules/desktops/hyprland-lua.nix).

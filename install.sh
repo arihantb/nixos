@@ -7,16 +7,13 @@
 #   sudo mkdir /nixos && sudo chown "$USER" /nixos
 #   nix-shell -p git --run "git clone -b cfdvs https://github.com/arihantb/nixos.git /nixos"
 #   cd /nixos && ./install.sh
-# It writes hosts/<hostname>/ for this machine (its hardware config, themes and
-# GPU) and builds the system. Run it again on a machine that is already set up
-# to change its themes. Push changes to this machine's config to the cfdvs
+# It writes hosts/<hostname>/ for this machine (its hardware config and screens)
+# and builds the system. Push changes to this machine's config to the cfdvs
 # branch.
 #
 # Options (each one skips its question):
 #   --hostname NAME      machine name (also the folder in hosts/), default cfdvs
 #   --username NAME      your user, default arihant
-#   --themes LIST        themes besides "minimal", comma-separated:
-#                        "gruvbox,waifu", "all" or "none" (default none)
 #   -h, --help           show this help
 
 set -euo pipefail
@@ -67,13 +64,10 @@ yes_no() {
 
 opt_hostname=""
 opt_username=""
-opt_themes=""
-opt_themes_set=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --hostname) opt_hostname=${2:?}; shift 2 ;;
         --username) opt_username=${2:?}; shift 2 ;;
-        --themes) opt_themes=${2:?}; opt_themes_set=1; shift 2 ;;
         -h | --help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) die "unknown option $1 (see ./install.sh --help)" ;;
     esac
@@ -152,89 +146,6 @@ get_names() {
     done
 }
 
-# Themes besides minimal, from modules/desktops/rices.
-get_themes() {
-    mapfile -t available < <(find modules/desktops/rices -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
-
-    # Current choice: this machine's, when it is set up already.
-    local current=()
-    if [[ $new_host -eq 0 ]]; then
-        mapfile -t current < <(nix-instantiate --eval --json -E "(import ./$host_dir/host.nix).themes or []" 2>/dev/null | tr -d '[]"' | tr ',' '\n' | sed '/^$/d')
-    fi
-
-    local list
-    if [[ $opt_themes_set -eq 1 ]]; then
-        list=$opt_themes
-    else
-        echo -e "\n${GREEN}Themes${NORMAL}: ${MAGENTA}minimal${NORMAL} is always installed. Also install:"
-        local i
-        for i in "${!available[@]}"; do
-            echo -e "    $((i + 1))) ${MAGENTA}${available[$i]}${NORMAL}"
-        done
-        local default="none"
-        [[ ${#current[@]} -gt 0 ]] && default=$(IFS=,; echo "${current[*]}")
-        echo -e "  Type numbers or names separated by commas (e.g. ${YELLOW}1,2${NORMAL}), ${YELLOW}all${NORMAL} or ${YELLOW}none${NORMAL}."
-        ask "  Themes" "$default"
-        list=$REPLY
-    fi
-
-    themes=()
-    case "$list" in
-        none | minimal | "") ;;
-        all) themes=("${available[@]}") ;;
-        *)
-            local item
-            IFS=',' read -ra items <<<"${list// /}"
-            for item in "${items[@]}"; do
-                [[ -z $item || $item == minimal ]] && continue
-                if [[ $item =~ ^[0-9]+$ ]] && ((item >= 1 && item <= ${#available[@]})); then
-                    item=${available[$((item - 1))]}
-                fi
-                [[ " ${available[*]} " == *" $item "* ]] || die "unknown theme \"$item\" (available: ${available[*]})"
-                [[ " ${themes[*]} " == *" $item "* ]] || themes+=("$item")
-            done
-            ;;
-    esac
-    echo -e "Installing: ${MAGENTA}minimal${themes[*]:+ ${themes[*]}}${NORMAL}"
-}
-
-# PCI address 0000:01:00.0 (hex) -> "PCI:1:0:0" (decimal), as NixOS wants it.
-bus_id() {
-    local addr=${1##*/} bus dev fn
-    IFS=':.' read -r _ bus dev fn <<<"$addr"
-    echo "PCI:$((16#$bus)):$((16#$dev)):$((16#$fn))"
-}
-
-detect_graphics() {
-    gpu_intel=false gpu_nvidia=false
-    intel_bus="" nvidia_bus="" amd_bus=""
-    local dev class vendor
-    for dev in /sys/bus/pci/devices/*; do
-        class=$(<"$dev/class")
-        [[ $class == 0x03* ]] || continue # display controllers only
-        vendor=$(<"$dev/vendor")
-        case "$vendor" in
-            0x8086) gpu_intel=true; [[ -n $intel_bus ]] || intel_bus=$(bus_id "$dev") ;;
-            0x10de) gpu_nvidia=true; [[ -n $nvidia_bus ]] || nvidia_bus=$(bus_id "$dev") ;;
-            0x1002) [[ -n $amd_bus ]] || amd_bus=$(bus_id "$dev") ;;
-        esac
-    done
-
-    echo -e "\n${GREEN}Graphics${NORMAL} found:"
-    $gpu_intel && echo "    Intel  $intel_bus"
-    $gpu_nvidia && echo "    NVIDIA $nvidia_bus"
-    [[ -n $amd_bus ]] && echo "    AMD    $amd_bus"
-    $gpu_intel || $gpu_nvidia || [[ -n $amd_bus ]] || echo "    (none recognised: using the generic driver)"
-
-    if $gpu_nvidia && ! yes_no "Use the proprietary NVIDIA driver?" y; then
-        gpu_nvidia=false
-    fi
-    # Bus IDs are only needed for the NVIDIA driver (PRIME offload).
-    if ! $gpu_nvidia; then
-        intel_bus="" nvidia_bus="" amd_bus=""
-    fi
-}
-
 detect_esp() {
     if [[ "$(findmnt -n -o FSTYPE /boot/efi 2>/dev/null)" == vfat ]]; then
         esp=/boot/efi
@@ -260,41 +171,20 @@ write_host() {
         cp hosts/default.nix "$host_dir/configuration.nix"
     fi
 
-    local theme_lines="" t
-    for t in "${themes[@]}"; do
-        theme_lines+="    \"$t\""$'\n'
-    done
-
     cat >"$host_dir/host.nix" <<EOF
 # What is different on this machine. Written by ./install.sh; edit and rebuild
 # to change it.
 {
   username = "$username";
 
-  # A lean machine for projects only (SSH, LaTeX, PDFs, C/C++, Python): leaves
-  # out VMs, screen streaming, media players and VSCodium.
-  lean = true;
-
-  # Desktop themes besides "minimal", which is always installed (it is the
-  # login screen's default). Each name is a folder in modules/desktops/rices.
-  themes = [
-${theme_lines}  ];
+  # Screens, as Hyprland monitor rules: "output,mode,position,scale". `desc:`
+  # matches one physical screen whichever port it is on (\`hyprctl monitors\`).
+  # Screens not listed get their preferred mode, placed automatically.
+  monitors = [
+  ];
 
   # Where the EFI system partition is mounted (see hardware-configuration.nix).
   esp = "$esp";
-
-  graphics = {
-    # Intel integrated GPU: Intel's VA-API driver for hardware video decoding.
-    intel = $gpu_intel;
-
-    # NVIDIA GPU. With an integrated GPU too, PRIME offload: the integrated one
-    # draws the desktop and apps run on the NVIDIA one with \`nvidia-offload\`.
-    # Bus IDs are from \`lspci\`, in decimal: "PCI:bus:device:function".
-    nvidia = $gpu_nvidia;
-    intelBusId = "$intel_bus";
-    nvidiaBusId = "$nvidia_bus";
-    amdgpuBusId = "$amd_bus";
-  };
 
   # NixOS release this machine was installed with.
   stateVersion = "$STATE_VERSION";
@@ -357,8 +247,6 @@ main() {
     print_header
     checks
     get_names
-    get_themes
-    detect_graphics
     detect_esp
     write_host
     create_directories

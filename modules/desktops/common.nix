@@ -1,15 +1,6 @@
 {
   "$mainMod" = "SUPER";
 
-  monitor = [
-    "eDP-1,1920x1080@144,0x0,1"
-    # Samsung S27A800U: 27" 4K, so 1.5x scale (2560x1440 workspace) for readable text,
-    # HDR10 at 10 bits per colour (the most the panel and DisplayPort take; Hyprland
-    # has no 16-bit output). Keep in sync with ./scripts/display-mode.sh.
-    "desc:Samsung Electric Company LS27A800U H4ZRC00094,3840x2160@60,auto-up,1.5,bitdepth,10,cm,hdr,sdrbrightness,1.0,sdrsaturation,1.0"
-    ",preferred,auto-up,1" # external screen above the laptop (SUPER+ALT+P moves it)
-  ];
-
   exec-once = [ "wl-paste --watch cliphist store" ];
 
   input = {
@@ -68,7 +59,6 @@
     "ALT, Return, exec, [float; size 1111 700] kitty"
     "$mainMod SHIFT, Return, exec, [fullscreen] kitty"
     "$mainMod, B, exec, [workspace 1 silent] zen-beta"
-    "$mainMod, D, exec, app-launcher"
     "$mainMod, S, exec, quick-ask" # ask an AI: command, nix package, quick fact
     "$mainMod, E, exec, kitty -e yazi"
     "ALT, E, exec, [float; size 1111 700] kitty -e yazi"
@@ -85,8 +75,6 @@
     "$mainMod SHIFT, F, fullscreen, 1"
     "$mainMod, Space, exec, toggle_float"
     "$mainMod, P, pseudo,"
-    "$mainMod SHIFT, P, exec, display-mode"
-    "$mainMod ALT, P, exec, display-mode move"
     "$mainMod, X, togglesplit,"
     "$mainMod SHIFT, B, exec, toggle_waybar"
 
@@ -185,8 +173,6 @@
     ",XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
     "$mainMod, F11, exec, wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 2%+"
     "$mainMod, F12, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
-    ",XF86MonBrightnessUp, exec, brightnessctl set 5%+"
-    ",XF86MonBrightnessDown, exec, brightnessctl set 5%-"
   ];
 
   bindm = [
@@ -195,9 +181,11 @@
   ];
 
   windowrule = [
+    # Ignore apps asking to be maximized (kitty does on every new window), so
+    # new windows tile or float as the bind says instead of covering the
+    # workspace. Hyprland's own default config has the same rule.
+    "suppressevent maximize, class:.*"
     "float, class:^(imv)$"
-    "float, class:^(mpv)$"
-    "idleinhibit focus, class:^(mpv)$"
     "float, class:^(org.pulseaudio.pavucontrol)$"
     "size 700 450, class:^(org.pulseaudio.pavucontrol)$"
     "float, title:^(Picture-in-Picture)$"

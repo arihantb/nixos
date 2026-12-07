@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   username,
   version,
@@ -27,4 +28,9 @@
   };
 
   nix.settings.allowed-users = [ username ];
+
+  # Home Manager re-links the home files at every boot (~7 s on this hard
+  # drive). They are already in place from the last rebuild, so let it run in
+  # the background instead of holding the login screen back.
+  systemd.services."home-manager-${username}".before = lib.mkForce [ ];
 }

@@ -1,9 +1,7 @@
 configuration {
-  modi: "drun,run,window";
   font: "Maple Mono NF 10.5";
   show-icons: false;
   terminal: "kitty";
-  drun-display-format: "{name}";
   disable-history: false;
   sorting-method: "fzf";
   matching: "fuzzy";

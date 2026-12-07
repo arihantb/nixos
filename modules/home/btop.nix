@@ -1,15 +1,11 @@
 { pkgs, ... }:
 {
   # btop: the best-looking of the tops. The TTY theme draws with the terminal's
-  # own 16 colours, so it follows each desktop's kitty palette (sakura and
-  # lavender in waifu). Rounded boxes and braille graphs for smooth curves.
+  # own 16 colours, so it follows the desktop's kitty palette. Rounded boxes and braille graphs for smooth curves.
   programs.btop = {
     enable = true;
-    # GPU box for the NVIDIA card. btop finds the driver's NVML library at
-    # runtime; on NixOS that needs the driver path in its runpath, which is all
-    # cudaSupport adds here (no CUDA toolkit). While btop is open it keeps the
-    # dGPU awake, so it won't power down to save battery until btop closes.
-    package = pkgs.btop.override { cudaSupport = true; };
+    # GPU box for the AMD GPU, read through ROCm SMI.
+    package = pkgs.btop.override { rocmSupport = true; };
     settings = {
       color_theme = "TTY";
       theme_background = false;
@@ -23,7 +19,7 @@
       cpu_single_graph = false;
       mem_graphs = true;
       net_auto = true;
-      show_battery = true;
+      show_battery = false;
     };
   };
 }

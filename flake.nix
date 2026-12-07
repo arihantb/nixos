@@ -9,7 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # A newer nixpkgs only for the waifu desktop's shell: Quickshell and the Qt
+    # A newer nixpkgs only for the SUPER+S answer box: Quickshell and the Qt
     # modules it loads (multimedia for sounds, shadertools for its shaders).
     nixpkgs-shell.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -51,7 +51,7 @@
       mkHost =
         hostname:
         let
-          # What differs between machines: user, themes, GPU, boot partition.
+          # What differs between machines: user, GPU, boot partition.
           host = import (./hosts + "/${hostname}/host.nix");
           inherit (host) username;
           version = host.stateVersion;

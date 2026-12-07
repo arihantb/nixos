@@ -2,9 +2,8 @@
 {
   # One font for the whole system: Maple Mono NF (with Nerd Font icons), at one
   # base size, 10.5 pt (14 px), everywhere text is set: GTK, the terminals,
-  # VSCodium, the bars, launchers, notifications and lock screens. Apps that
-  # ask fontconfig for sans, serif or monospace all get it too. Headings use
-  # the same font, larger: see the type scale in the waifu shell's Theme.qml.
+  # the bars, launchers, notifications and lock screens. Apps that ask
+  # fontconfig for sans, serif or monospace all get it too.
   fonts = {
     # Skip the large default font set.
     enableDefaultPackages = false;

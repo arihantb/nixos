@@ -1,10 +1,10 @@
 /*
- * Aarambh's Picker Wheel theme, for this NixOS install (see ../aarambh.nix):
+ * The GRUB boot menu's Picker Wheel theme, for this NixOS install (see ../grub.nix):
  * Nix blue (#7ebae4, the light blue of the Nix logo) in place of the mint,
  * and on the left only the logo and the OS name, without the note, the
  * countdown and the accent bar under it. Everything else is the upstream theme (GPL-3.0).
  */
-#include "aarambh/theme_kit.h"
+#include "theme_kit.h"
 
 #define PICKER_MINT    0x7ebae4
 #define PICKER_TEXT    0xeaf4ff

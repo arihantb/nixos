@@ -1,24 +1,16 @@
-{ lib, host, ... }:
+{ lib, ... }:
 with lib;
 let
   defaultApps = {
     browser = [ "zen.desktop" ];
     text = [ "nvim.desktop" ];
     image = [ "imv-dir.desktop" ];
-    audio = [ "mpv.desktop" ];
-    video = [ "mpv.desktop" ];
     directory = [ "yazi.desktop" ];
     pdf = [ "org.kde.okular.desktop" ];
     terminal = [ "kitty.desktop" ];
   };
 
-  # No media player on lean machines.
-  mimeMap = removeAttrs mimeMapAll (optionals (host.lean or false) [
-    "audio"
-    "video"
-  ]);
-
-  mimeMapAll = {
+  mimeMap = {
     text = [ "text/plain" ];
     image = [
       "image/bmp"
@@ -30,25 +22,6 @@ let
       "image/tiff"
       "image/vnd.microsoft.icon"
       "image/webp"
-    ];
-    audio = [
-      "audio/aac"
-      "audio/mpeg"
-      "audio/ogg"
-      "audio/opus"
-      "audio/wav"
-      "audio/webm"
-      "audio/x-matroska"
-    ];
-    video = [
-      "video/mp2t"
-      "video/mp4"
-      "video/mpeg"
-      "video/ogg"
-      "video/webm"
-      "video/x-flv"
-      "video/x-matroska"
-      "video/x-msvideo"
     ];
     directory = [ "inode/directory" ];
     browser = [

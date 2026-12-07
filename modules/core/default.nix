@@ -1,12 +1,10 @@
-{ lib, host, ... }:
+{ ... }:
 {
   imports = [
-    ./aarambh.nix
-    ./bluetooth.nix
+    ./grub.nix
     ./bootloader.nix
     ./console-font.nix
     ./fonts.nix
-    ./graphics.nix
     ./hardware.nix
     ./login.nix
     ./network.nix
@@ -23,7 +21,5 @@
     ./vpn.nix
     ./wayland.nix
     ../desktops
-  ]
-  # VMs (libvirt, virt-manager): not on lean machines.
-  ++ lib.optional (!(host.lean or false)) ./virtualisation.nix;
+  ];
 }

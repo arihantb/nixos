@@ -1,18 +1,11 @@
-{ lib, pkgs, host, ... }:
+{ pkgs, ... }:
 {
   home.packages = with pkgs; [
     ## CLI
     eza # ls replacement (used by aliases/fzf previews)
-    fd # find replacement
-    ripgrep # grep replacement
-    tldr
-    unzip
+    fd # find replacement (used by fzf completion in zsh)
+    unzip # .zip archives (GNU tar can't read them)
     wget
-    xdg-utils
-    nixfmt # nix formatter
-
-    # display
-    wlr-randr
 
     ## Apps (light, keyboard-driven)
     imv # images
@@ -54,7 +47,5 @@
     ## AI
     antigravity-cli
     claude-code
-  ]
-  # Media player: not on lean machines.
-  ++ lib.optional (!(host.lean or false)) mpv;
+  ];
 }

@@ -1,5 +1,6 @@
 {
   inputs,
+  host,
   lib,
   pkgs,
   ...
@@ -27,30 +28,20 @@ let
   script = name: file: pkgs.writeScriptBin name (builtins.readFile file);
   powerMenuMode = script "rofi-power-menu" ./scripts/rofi-power-menu.sh;
   commonPackages = with pkgs; [
-    brightnessctl
     playerctl # media keys
     wl-clipboard # wl-copy / wl-paste
     cliphist # clipboard history (SUPER+V)
-    libnotify # notify-send (used by scripts)
-    bluetui # bluetooth TUI
 
-    # Screenshots and screen recording.
-    grim
-    slurp
+    # Screenshots.
     swappy
     inputs.hypr-contrib.packages.${pkgs.stdenv.hostPlatform.system}.grimblast
-    wf-recorder
 
-    jq # display-mode reads `hyprctl -j`
+    jq # show-keybinds reads `hyprctl -j`
 
     powerMenuMode
-    # SUPER+D, SUPER+V and SUPER+SHIFT+ESCAPE run these; a desktop can ship its own.
-    (pkgs.writeShellScriptBin "app-launcher" "pkill rofi || exec rofi -show drun")
+    # SUPER+V and SUPER+SHIFT+ESCAPE run these; a desktop can ship its own.
     (pkgs.writeShellScriptBin "clipboard-menu" "cliphist list | rofi -dmenu | cliphist decode | wl-copy")
     (script "power-menu" ./scripts/power-menu.sh)
-    (script "display-mode" ./scripts/display-mode.sh) # projector: extend / mirror / external only (SUPER+SHIFT+P)
-    (script "record" ./scripts/record.sh) # screen record (screen, area, gif)
-    (script "runbg" ./scripts/runbg.sh)
     (script "screenshot" ./scripts/screenshot.sh) # screenshot (copy/save/swappy)
     (script "show-keybinds" ./scripts/keybinds.sh) # list Hyprland binds
     (script "toggle_float" ./scripts/toggle_float.sh)
@@ -158,7 +149,11 @@ in
           };
 
           config = {
-            hyprland = import ./common.nix;
+            hyprland = import ./common.nix // {
+              # This machine's screens (hosts/<name>/host.nix); any other screen
+              # gets its preferred mode, placed automatically.
+              monitor = (host.monitors or [ ]) ++ [ ",preferred,auto,1" ];
+            };
             packages = commonPackages ++ [
               (quickAsk {
                 inherit name;

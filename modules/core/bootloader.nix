@@ -1,5 +1,16 @@
 { pkgs, host, ... }:
+let
+  esp = host.esp or "/boot";
+in
 {
+  # Mount the EFI partition only when something opens it (a rebuild), not at
+  # every boot: skips its fsck and mount, which sit on the boot's critical path.
+  fileSystems.${esp}.options = [
+    "noauto"
+    "x-systemd.automount"
+    "x-systemd.idle-timeout=1min"
+  ];
+
   boot = {
     # Performance-tuned kernel (low-latency scheduler, desktop defaults).
     kernelPackages = pkgs.linuxPackages_zen;
@@ -30,9 +41,9 @@
     # supportedFilesystems = [ "ntfs" ];
 
     loader = {
-      # Seconds GRUB waits. Aarambh (./aarambh.nix) is the boot menu now and only
-      # hands over to GRUB to pick an older generation, so GRUB waits long enough
-      # to choose; Aarambh itself waits 3 s.
+      # Seconds the real GRUB waits. The GRUB boot menu (./grub.nix, firmware
+      # entry "GRUB") comes first and only hands over to the real GRUB to pick an
+      # older generation, so GRUB waits long enough to choose; the menu waits 1 s.
       timeout = 10;
 
       efi = {
@@ -41,7 +52,7 @@
 
         # Mount point for the EFI System Partition (ESP), from hosts/<name>/host.nix;
         # it matches `hardware-configuration.nix` (/boot/efi here, /boot on a fresh install).
-        efiSysMountPoint = host.esp or "/boot";
+        efiSysMountPoint = esp;
       };
 
       grub = {

@@ -3,6 +3,16 @@
   networking = {
     hostName = hostname;
 
+    # NTP to the default *.nixos.pool.ntp.org servers is blocked on this
+    # network, which left the clock unsynced and drifting. Google's servers
+    # answer reliably.
+    timeServers = [
+      "time.google.com"
+      "time1.google.com"
+      "time2.google.com"
+      "time3.google.com"
+    ];
+
     networkmanager = {
       enable = true;
 

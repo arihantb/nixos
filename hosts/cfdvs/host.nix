@@ -3,30 +3,14 @@
 {
   username = "arihant";
 
-  # A lean machine for projects only (SSH, LaTeX, PDFs, C/C++, Python): leaves
-  # out VMs, screen streaming, media players and VSCodium.
-  lean = true;
-
-  # Desktop themes besides "minimal", which is always installed (it is the
-  # login screen's default). Each name is a folder in modules/desktops/rices.
-  themes = [
+  # Screens, as Hyprland monitor rules: "output,mode,position,scale". `desc:`
+  # matches one physical screen whichever port it is on (`hyprctl monitors`).
+  monitors = [
+    "desc:ViewSonic Corporation VX2270 SERIES TFA134922136,1920x1080@60,0x0,1"
   ];
 
   # Where the EFI system partition is mounted (see hardware-configuration.nix).
   esp = "/boot";
-
-  graphics = {
-    # Intel integrated GPU: Intel's VA-API driver for hardware video decoding.
-    intel = false;
-
-    # NVIDIA GPU. With an integrated GPU too, PRIME offload: the integrated one
-    # draws the desktop and apps run on the NVIDIA one with `nvidia-offload`.
-    # Bus IDs are from `lspci`, in decimal: "PCI:bus:device:function".
-    nvidia = false;
-    intelBusId = "";
-    nvidiaBusId = "";
-    amdgpuBusId = "";
-  };
 
   # NixOS release this machine was installed with.
   stateVersion = "27.05";

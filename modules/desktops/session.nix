@@ -25,10 +25,6 @@ let
 
     # Keep grimblast from hiding the cursor in screenshots.
     GRIMBLAST_HIDE_CURSOR = "0";
-
-    # Nvidia: no G-Sync/VRR (offload GPU).
-    __GL_GSYNC_ALLOWED = "0";
-    __GL_VRR_ALLOWED = "0";
   };
 
   mkSession =

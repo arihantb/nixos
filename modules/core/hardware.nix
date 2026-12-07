@@ -1,28 +1,25 @@
-{ inputs, lib, pkgs, host, ... }:
+{ inputs, pkgs, ... }:
 let
   # Use the nixpkgs pinned by Hyprland's flake so `mesa` matches Hyprland.
   hyprland-pkgs = inputs.hyprland.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-
-  # Intel GPU (hosts/<name>/host.nix): use Intel's VA-API driver. Other GPUs
-  # get theirs from mesa.
-  intel = host.graphics.intel or false;
 in
 {
   hardware = {
+    # AMD Radeon graphics. Mesa brings OpenGL (radeonsi), Vulkan (RADV) and
+    # hardware video decode/encode (VA-API), so no extra driver packages.
     graphics = {
       enable = true;
       package = hyprland-pkgs.mesa;
-
-      # VA-API driver for Intel Gen8+ GPUs (hardware video decode in browsers/mpv).
-      extraPackages = lib.optionals intel [ pkgs.intel-media-driver ];
-
       enable32Bit = true;
     };
+
+    # AMD CPU microcode updates.
+    cpu.amd.updateMicrocode = true;
 
     # Proprietary firmware blobs (GPU, WiFi, ...).
     enableRedistributableFirmware = true;
   };
 
-  # Tell apps to use the Intel VA-API driver.
-  environment.sessionVariables = lib.mkIf intel { LIBVA_DRIVER_NAME = "iHD"; };
+  # AMD P-State (EPP): the CPU picks its own clocks, tuned by power-profiles-daemon.
+  boot.kernelParams = [ "amd_pstate=active" ];
 }

@@ -12,7 +12,7 @@ let
   marker = "${runDir}/crashed";
   systemctl = "/run/current-system/sw/bin/systemctl";
 
-  # Minimal first (it's the default), then the rices.
+  # Minimal first (it's the default), then any other desktops.
   names = [ "minimal" ] ++ lib.remove "minimal" (lib.attrNames config.desktops);
 
   greeterConfig = (pkgs.formats.json { }).generate "desktop-greeter.json" {

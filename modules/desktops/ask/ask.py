@@ -1,22 +1,3 @@
-"""Quick answers from an AI model, for the SUPER+S search box (and the terminal).
-
-    ask "find files over 100MB"        the answer, as plain text
-    ask --jsonl "..."                  one JSON object per line: {"t": text} chunks,
-                                       then {"done": true} or {"error": "..."}
-    ask --backend openai "..."         ask a given model
-    ask --backends                     line 1: the models to switch between (claude
-                                       gemini openai); line 2: the default one
-
-Models (the default is the first that is set up, fastest first: gemini, claude, openai):
-    claude     Claude API if a key is in $ANTHROPIC_API_KEY or ~/.config/quick-ask/anthropic-key,
-               else the Claude Code CLI with your claude.ai login (no key, but ~10 s)
-    gemini     Gemini API; key in $GEMINI_API_KEY or ~/.config/quick-ask/gemini-key
-    openai     OpenAI API; key in $OPENAI_API_KEY or ~/.config/quick-ask/openai-key
-`--backend anthropic` / `--backend cli` force one Claude route. QUICK_ASK_BACKEND picks
-the default; QUICK_ASK_GEMINI_MODEL, QUICK_ASK_CLAUDE_MODEL, QUICK_ASK_CLI_MODEL and
-QUICK_ASK_OPENAI_MODEL change the model.
-"""
-
 import json
 import os
 import shutil
@@ -55,14 +36,20 @@ def gemini(query, emit):
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": [{"role": "user", "parts": [{"text": query}]}],
-        "generationConfig": {"maxOutputTokens": 2048, "thinkingConfig": {"thinkingBudget": 0}},
+        "generationConfig": {
+            "maxOutputTokens": 2048,
+            "thinkingConfig": {"thinkingBudget": 0},
+        },
     }
 
     def post(body):
         req = urllib.request.Request(
             url,
             data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "x-goog-api-key": key("GEMINI_API_KEY", "gemini-key")},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": key("GEMINI_API_KEY", "gemini-key"),
+            },
         )
         return urllib.request.urlopen(req, timeout=60)
 
@@ -93,7 +80,10 @@ def gemini(query, emit):
 def openai(query, emit):
     body = {
         "model": os.environ.get("QUICK_ASK_OPENAI_MODEL", "gpt-5-mini"),
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": query}],
+        "messages": [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": query},
+        ],
         "stream": True,
         "reasoning_effort": "minimal",  # short lookups: first words as soon as possible
     }
@@ -155,19 +145,35 @@ def anthropic(query, emit):
 
 
 def claude_cli(query, emit):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"}
-    env.update(MAX_THINKING_TOKENS="0", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", DISABLE_AUTOUPDATER="1")
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"
+    }
+    env.update(
+        MAX_THINKING_TOKENS="0",
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
+        DISABLE_AUTOUPDATER="1",
+    )
     proc = subprocess.Popen(
         [
-            "claude", "-p",
-            "--model", os.environ.get("QUICK_ASK_CLI_MODEL", "haiku"),
-            "--tools", "",
+            "claude",
+            "-p",
+            "--model",
+            os.environ.get("QUICK_ASK_CLI_MODEL", "haiku"),
+            "--tools",
+            "",
             "--strict-mcp-config",
-            "--setting-sources", "",
+            "--setting-sources",
+            "",
             "--disable-slash-commands",
             "--no-session-persistence",
-            "--system-prompt", SYSTEM,
-            "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--system-prompt",
+            SYSTEM,
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--include-partial-messages",
             query,
         ],
         stdout=subprocess.PIPE,
@@ -191,7 +197,9 @@ def claude_cli(query, emit):
             error = ev.get("result") or "claude failed"
     proc.wait()
     if error or proc.returncode:
-        raise RuntimeError(error or proc.stderr.read().strip() or f"claude exited {proc.returncode}")
+        raise RuntimeError(
+            error or proc.stderr.read().strip() or f"claude exited {proc.returncode}"
+        )
 
 
 BACKENDS = {
@@ -254,11 +262,17 @@ def main():
 
     backend = backend or default()
     if backend not in BACKENDS and backend not in CHOICES:
-        out({"error": f"{backend}: unknown model (claude, gemini or openai)"}, f"{backend}: unknown model\n")
+        out(
+            {"error": f"{backend}: unknown model (claude, gemini or openai)"},
+            f"{backend}: unknown model\n",
+        )
         return 1
     run = resolve(backend)
     if not BACKENDS[run][1]():
-        out({"error": f"{backend}: no key; put one in {KEY_HINT[run]}"}, f"{backend}: no key ({KEY_HINT[run]})\n")
+        out(
+            {"error": f"{backend}: no key; put one in {KEY_HINT[run]}"},
+            f"{backend}: no key ({KEY_HINT[run]})\n",
+        )
         return 1
 
     try:

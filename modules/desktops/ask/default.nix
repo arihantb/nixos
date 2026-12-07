@@ -1,19 +1,10 @@
-# SUPER+S in every desktop: a one-line box that asks a model and shows only the
-# answer (./shell.qml), and `ask` for the terminal (./ask.py).
-#
-# Called from ../options.nix once per desktop. The box's look is that desktop's
-# `ask` settings over defaults from its login colours, written into the config
-# as Style.qml. Each desktop so gets its own config path, and with it its own
-# Quickshell instance: one desktop's box never answers another's SUPER+S.
-#
-# Colours are QML colours: "#rrggbb", or "#aarrggbb" with alpha first.
 {
   inputs,
   lib,
   pkgs,
 }:
 let
-  # Same Quickshell as the waifu shell (a newer nixpkgs than the system).
+  # Quickshell from a newer nixpkgs than the system.
   shellPkgs = inputs.nixpkgs-shell.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   quickshell = "${shellPkgs.quickshell}/bin/quickshell";
 
@@ -98,9 +89,11 @@ let
     import QtQuick
 
     QtObject {
-    ${lib.concatStrings (
-      lib.mapAttrsToList (k: v: "    readonly property var ${k}: ${builtins.toJSON v}\n") look
-    )}}
+    ${
+      lib.concatStrings (
+        lib.mapAttrsToList (k: v: "    readonly property var ${k}: ${builtins.toJSON v}\n") look
+      )
+    }}
   '';
 
   shellConfig = pkgs.runCommand "quick-ask-${name}" { } ''

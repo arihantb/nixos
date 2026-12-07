@@ -1,16 +1,15 @@
 { pkgs, calendar }:
 let
-  # Nvidia dGPU usage + temperature, padded to a fixed width. When the GPU is powered down
-  # (runtime suspend), print "off" without calling nvidia-smi, so polling never wakes it up.
-  # No NVIDIA driver (another machine): no output, so waybar hides the module.
+  # AMD GPU usage + temperature from the amdgpu driver's sysfs files, padded to a
+  # fixed width. No amdgpu card: no output, so waybar hides the module.
   gpuStatus = pkgs.writeShellScript "waybar-gpu" ''
-    command -v nvidia-smi >/dev/null || exit 0
-    if [ "$(cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status 2>/dev/null)" != "active" ]; then
-      echo "off"
+    for dev in /sys/class/drm/card*/device; do
+      [ -r "$dev/gpu_busy_percent" ] || continue
+      busy=$(cat "$dev/gpu_busy_percent")
+      temp=$(cat "$dev"/hwmon/hwmon*/temp1_input 2>/dev/null | head -n1)
+      printf "%3s%% %3s°C\n" "$busy" "$(( ''${temp:-0} / 1000 ))"
       exit 0
-    fi
-    nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits \
-      | awk -F', ' '{ printf "%3s%% %3s°C\n", $1, $2 }'
+    done
   '';
 
   # CPU usage from /proc/stat, printed every 2s (waybar's cpu module can't take a
@@ -56,7 +55,6 @@ in
   modules-center = [ "clock" ];
   modules-right = [
     "pulseaudio"
-    "bluetooth"
     "network"
     "battery"
     "disk"
@@ -85,27 +83,9 @@ in
     // {
       format = "{volume}%";
       format-muted = "mute";
-      format-bluetooth = "{volume}%";
-      format-bluetooth-muted = "mute";
       scroll-step = 5;
       on-click = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
       on-click-right = tui "pulsemixer";
-    };
-
-  # "on" / "off" / connected device's battery % (or its name, truncated to 3 chars), centered.
-  # Click: bluetui.
-  bluetooth =
-    (fixed 3)
-    // (tip "bluetooth")
-    // {
-      align = 0.5;
-      format = "on";
-      format-off = "off";
-      format-disabled = "off";
-      format-connected = "{device_alias}";
-      format-connected-battery = "{device_battery_percentage}%";
-      format-no-controller = "";
-      on-click = tui "bluetui";
     };
 
   # download (9 chars) and upload (10 chars) speed. Click: nmtui.
