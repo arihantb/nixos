@@ -36,7 +36,9 @@ o.number = true
 o.relativenumber = true
 o.signcolumn = "yes" -- fixed width: no text jumping
 o.cursorline = false
-o.wrap = false
+o.wrap = false -- <leader>uw toggles it
+o.linebreak = true -- when wrapped: break at word boundaries
+o.breakindent = true -- and keep the indent on continuation lines
 o.scrolloff = 8
 o.sidescrolloff = 8
 o.smoothscroll = false -- no animated scrolling
@@ -223,6 +225,91 @@ vim.lsp.enable({
 	"marksman",
 })
 
+-- Peek: a float with the first lines of the definition under the cursor,
+-- titled with where it lives. Press again to enter it; <CR> in it jumps there,
+-- q closes it.
+local function peek_definition()
+	local win = vim.api.nvim_get_current_win()
+	vim.lsp.buf_request_all(0, "textDocument/definition", function(client)
+		return vim.lsp.util.make_position_params(win, client.offset_encoding)
+	end, function(results)
+		local loc
+		for _, r in pairs(results) do
+			if r.result and not vim.tbl_isempty(r.result) then
+				loc = vim.islist(r.result) and r.result[1] or r.result
+				break
+			end
+		end
+		if not loc then
+			vim.notify("No definition found")
+			return
+		end
+		local fname = vim.uri_to_fname(loc.targetUri or loc.uri)
+		local range = loc.targetRange or loc.range
+		local target = (loc.targetSelectionRange or range).start
+		local max = 20
+		local first = range.start.line
+		local last = range["end"].line > first and math.min(range["end"].line, first + max - 1) or first + max - 1
+
+		local lines = {}
+		local b = vim.fn.bufnr(fname)
+		if b ~= -1 and vim.api.nvim_buf_is_loaded(b) then
+			lines = vim.api.nvim_buf_get_lines(b, first, last + 1, false)
+		else
+			local f = io.open(fname)
+			if not f then
+				return
+			end
+			local i = 0
+			for line in f:lines() do
+				if i > last then
+					break
+				end
+				if i >= first then
+					lines[#lines + 1] = line
+				end
+				i = i + 1
+			end
+			f:close()
+		end
+		-- Strip the shared indent so methods don't float off to the right.
+		local indent = math.huge
+		for _, l in ipairs(lines) do
+			if l:find("%S") then
+				indent = math.min(indent, #l:match("^%s*"))
+			end
+		end
+		if indent ~= math.huge and indent > 0 then
+			for i, l in ipairs(lines) do
+				lines[i] = l:sub(indent + 1)
+			end
+		end
+
+		local fbuf, fwin = vim.lsp.util.open_floating_preview(lines, "", {
+			border = "single",
+			title = (" %s:%d "):format(vim.fn.fnamemodify(fname, ":~:."), target.line + 1),
+			focus_id = "peek_definition",
+			wrap = false,
+			max_width = math.floor(vim.o.columns * 0.7),
+			max_height = max,
+		})
+		local lang = vim.treesitter.language.get_lang(vim.filetype.match({ filename = fname }) or "")
+		if lang then
+			pcall(vim.treesitter.start, fbuf, lang)
+		end
+		vim.keymap.set("n", "<CR>", function()
+			pcall(vim.api.nvim_win_close, fwin, true)
+			if vim.api.nvim_win_is_valid(win) then
+				vim.api.nvim_set_current_win(win)
+			end
+			vim.cmd("normal! m'")
+			vim.cmd.edit(vim.fn.fnameescape(fname))
+			pcall(vim.api.nvim_win_set_cursor, 0, { target.line + 1, target.character })
+			vim.cmd("normal! zz")
+		end, { buffer = fbuf, desc = "Go to definition" })
+	end)
+end
+
 au("LspAttach", {
 	group = group,
 	callback = function(ev)
@@ -237,6 +324,7 @@ au("LspAttach", {
 		end
 		-- 0.11 defaults already give: K, grn (rename), gra (action), grr, gri, gO
 		m("gd", pick("lsp_definitions", { jump1 = true }), "Definition")
+		m("gp", peek_definition, "Peek definition")
 		m("gr", pick("lsp_references", { jump1 = true }), "References")
 		m("gI", pick("lsp_implementations", { jump1 = true }), "Implementation")
 		m("<leader>ca", vim.lsp.buf.code_action, "Code action")
@@ -247,6 +335,10 @@ au("LspAttach", {
 })
 
 require("blink.cmp").setup({
+	-- No completion popups while renaming files in the explorer.
+	enabled = function()
+		return vim.bo.buftype ~= "prompt" and vim.bo.filetype ~= "fyler_finder"
+	end,
 	keymap = { preset = "super-tab", ["<CR>"] = { "accept", "fallback" } },
 	appearance = { nerd_font_variant = "mono" },
 	completion = {
@@ -349,6 +441,30 @@ map("n", "<leader>uh", function()
 	vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = "Toggle inlay hints" })
 
+map("n", "<leader>uw", function()
+	vim.wo.wrap = not vim.wo.wrap
+	vim.notify("Word wrap: " .. (vim.wo.wrap and "on" or "off"))
+end, { desc = "Toggle word wrap" })
+-- With wrap on, j/k move by screen line; with a count (5j) they still move by real lines.
+map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
+map({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
+
+-- Typing jk quickly goes back to normal mode from insert, visual, select,
+-- command-line and terminal mode. The j appears at once and is removed if k
+-- follows within 200ms, so typing j never lags. In visual mode this replaces
+-- the gj/gk mappings above (only matters with wrap on).
+require("better_escape").setup({
+	timeout = 200,
+	default_mappings = false,
+	mappings = {
+		i = { j = { k = "<Esc>" } },
+		c = { j = { k = "<C-c>" } }, -- cancels the command line
+		t = { j = { k = "<C-\\><C-n>" } },
+		v = { j = { k = "<Esc>" } },
+		s = { j = { k = "<Esc>" } },
+	},
+})
+
 -- Debugger (Python via debugpy). Loaded on first use.
 local function dap()
 	if not vim.g.dap_loaded then
@@ -403,13 +519,107 @@ map("n", "<leader>sr", pick("resume"), { desc = "Resume picker" })
 map("n", "<leader>gs", pick("git_status"), { desc = "Git status" })
 map("n", "<leader>gc", pick("git_commits"), { desc = "Git commits" })
 
-require("oil").setup({
-	default_file_explorer = true,
-	columns = {}, -- no icons
-	view_options = { show_hidden = true },
-	skip_confirm_for_simple_edits = true,
+-- File explorer: a tree docked on the left, edited like a buffer (oil-style).
+-- Edit a name to rename, dd to delete, o for a new file (end it with / for a
+-- folder), yy/p to copy, dd/p to move; :w applies. Deletes are permanent
+-- (after a y/n prompt): fyler's trash extension fails across filesystems.
+require("mini.icons").setup()
+local fyler = require("fyler")
+fyler.setup({
+	kind = "split_left_most",
+	kind_presets = { split_left_most = { width = 32 } },
+	integrations = { icon = "mini_icons" },
+	extensions = {
+		git = { enabled = true }, -- status markers next to names
+		watcher = { enabled = true }, -- refresh on outside changes
+	},
+	ui = {
+		indent_guides = true,
+		hidden_items = { switches = {}, always_hidden = { "/%.git$" } }, -- dotfiles shown, like VS Code
+	},
+	auto_confirm_simple_mutation = true, -- renames/new files apply on :w; deletes still ask
+	win_opts = { cursorline = true },
 })
-map("n", "-", "<cmd>Oil<CR>", { desc = "Parent directory" })
+
+local function explorer_win()
+	for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		if vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "fyler_finder" then
+			return w
+		end
+	end
+end
+-- Jump into the explorer (opening it if needed), or from it back to the file.
+local function explorer_focus()
+	local w = explorer_win()
+	if not w then
+		fyler.open()
+	elseif w ~= vim.api.nvim_get_current_win() then
+		vim.api.nvim_set_current_win(w)
+	else
+		vim.cmd.wincmd("p")
+		if vim.api.nvim_get_current_win() == w then
+			vim.cmd.wincmd("l")
+		end
+	end
+end
+map("n", "<leader>e", explorer_focus, { desc = "Explorer <-> file" })
+map("n", "<leader>E", function()
+	fyler.toggle()
+end, { desc = "Show/hide explorer" })
+map("n", "-", function()
+	fyler.open()
+end, { desc = "Explorer (reveal file)" })
+
+au("VimEnter", {
+	group = group,
+	once = true,
+	callback = function()
+		local arg = vim.fn.argv(0)
+		if vim.fn.argc() == 1 and vim.fn.isdirectory(arg) == 1 then
+			vim.fn.chdir(arg) -- fyler opens the tree itself for `nvim <dir>`
+			return
+		end
+		local buf = vim.api.nvim_get_current_buf()
+		local name = vim.api.nvim_buf_get_name(buf)
+		-- Not when nvim is a one-off editor for another tool (git commit,
+		-- Ctrl-X Ctrl-E, crontab, sudoedit, stdin, diffs).
+		if
+			vim.o.diff
+			or vim.fn.argc() > 1
+			or vim.bo[buf].buftype ~= ""
+			or vim.bo[buf].modified
+			or vim.bo[buf].filetype:match("^git")
+			or name:match("^/tmp/")
+			or name:match("^/run/")
+			or name:match("^/var/tmp/")
+		then
+			return
+		end
+		fyler.open()
+		vim.cmd.wincmd("p")
+	end,
+})
+
+-- :q on the last real window quits nvim instead of leaving the explorer alone.
+au("QuitPre", {
+	group = group,
+	callback = function()
+		if vim.bo.filetype == "fyler_finder" then
+			return
+		end
+		local cur = vim.api.nvim_get_current_win()
+		for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+			if
+				w ~= cur
+				and vim.api.nvim_win_get_config(w).relative == ""
+				and vim.bo[vim.api.nvim_win_get_buf(w)].filetype ~= "fyler_finder"
+			then
+				return
+			end
+		end
+		fyler.close()
+	end,
+})
 
 local bar = { text = "┃" }
 local bars = {

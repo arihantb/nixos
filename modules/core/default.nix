@@ -15,6 +15,7 @@
     ./security.nix
     ./services.nix
     ./sound.nix
+    ./ssh-copy.nix
     ./swap.nix
     ./system.nix
     ./user.nix

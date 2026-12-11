@@ -100,18 +100,35 @@ Item {
         scan();
     }
 
-    // A new pairing connects as soon as it completes.
+    function fail(d) {
+        trying = mark(trying, d, false);
+        failed = mark(failed, d, true);
+        Sfx.play("error");
+    }
+
+    // Watches the adapter's own device model, not win.devices: that array is
+    // rebuilt whenever any device's paired/connected state changes, which
+    // recreated these watchers mid-attempt so they could miss the change.
     Instantiator {
-        model: win.devices
+        model: win.adapter?.devices ?? []
 
         delegate: Connections {
             required property var modelData
 
             target: modelData
 
+            // A pairing we started connects as soon as it completes.
             function onPairedChanged() {
-                if (modelData.paired && !modelData.connected)
-                    modelData.connect();
+                const d = modelData;
+                if (win.trying[d.address] && d.paired && !d.connected)
+                    d.connect();
+            }
+
+            // Pairing that ends without the device paired failed.
+            function onPairingChanged() {
+                const d = modelData;
+                if (win.trying[d.address] && !d.pairing && !d.paired)
+                    win.fail(d);
             }
 
             // An attempt that falls back to disconnected without connecting failed.
@@ -121,12 +138,20 @@ Item {
                     return;
                 if (d.connected)
                     win.trying = win.mark(win.trying, d, false);
-                else if (d.state === BluetoothDeviceState.Disconnected) {
-                    win.trying = win.mark(win.trying, d, false);
-                    win.failed = win.mark(win.failed, d, true);
-                    Sfx.play("error");
-                }
+                else if (d.state === BluetoothDeviceState.Disconnected && d.paired)
+                    win.fail(d);
             }
+        }
+    }
+
+    // Scan once the adapter has actually powered on; asking straight after
+    // switching it on fails with "Resource Not Ready".
+    Connections {
+        target: win.adapter
+
+        function onEnabledChanged() {
+            if (win.here && win.adapter.enabled)
+                win.scan();
         }
     }
 
@@ -179,8 +204,6 @@ id: col
                     if (!win.adapter)
                         return;
                     win.adapter.enabled = on;
-                    if (on)
-                        Qt.callLater(() => win.adapter.discovering = true);
                 }
             }
         }

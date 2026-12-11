@@ -117,6 +117,9 @@ api.nvim_create_autocmd("ColorScheme", { group = group, callback = set_hl })
 api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave", "TextChanged" }, {
 	group = group,
 	callback = function(ev)
+		if not api.nvim_buf_is_valid(ev.buf) then
+			return -- deleted by an earlier BufEnter (fyler replacing `nvim <dir>`)
+		end
 		if ev.event ~= "TextChanged" then
 			vim.b[ev.buf].sl_size = human_size(fn.getfsize(api.nvim_buf_get_name(ev.buf)))
 		end

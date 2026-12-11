@@ -15,6 +15,9 @@
     imv # images
     kdePackages.okular # PDF
     jabref # research papers
+    lan-mouse # remote keyboard-mouse between machines
+    smassh # tui typing
+    obsidian # note taking
 
     ## LaTeX (pdflatex, latexmk, common packages; scheme-full if something's missing)
     (texliveMedium.withPackages (

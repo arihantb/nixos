@@ -60,10 +60,11 @@ in
       friendly-snippets # snippets for blink
       conform-nvim # format on save
       fzf-lua # picker: files, grep, buffers, LSP symbols
-      oil-nvim # edit directories like buffers (replaces netrw)
+      fyler-nvim # left sidebar file tree, edited like a buffer (replaces netrw)
       gitsigns-nvim # git hunks in the sign column
       mini-nvim # pairs, surround, ai text-objects
       flash-nvim # jump anywhere in two keystrokes
+      better-escape-nvim # jk leaves insert/visual/command/terminal mode
       which-key-nvim # keymap hints
 
       # Off by default, loaded on <leader>uc or :Copilot.

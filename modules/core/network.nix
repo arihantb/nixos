@@ -20,10 +20,11 @@
     firewall = {
       enable = true;
       allowedTCPPorts = [
-        22
         5173
         8080
+        4242
       ];
+      trustedInterfaces = [ "tailscale0" ];
     };
   };
 

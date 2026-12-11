@@ -10,7 +10,11 @@
     ",preferred,auto-up,1" # external screen above the laptop (SUPER+ALT+P moves it)
   ];
 
-  exec-once = [ "wl-paste --watch cliphist store" ];
+  exec-once = [
+    "wl-paste --watch cliphist store"
+    # send clipboard to the lan-mouse peer (ssh host in ~/.ssh/config); see modules/home/ssh-copy.nix
+    "wl-paste --type text --watch clip-send cfdvs"
+  ];
 
   input = {
     kb_layout = "us";
