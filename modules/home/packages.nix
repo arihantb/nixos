@@ -11,6 +11,7 @@
     imv # images
     kdePackages.okular # PDF
     jabref # research papers
+    lan-mouse
 
     ## LaTeX (pdflatex, latexmk, common packages; scheme-full if something's missing)
     (texliveMedium.withPackages (

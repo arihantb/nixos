@@ -1,7 +1,11 @@
 {
   "$mainMod" = "SUPER";
 
-  exec-once = [ "wl-paste --watch cliphist store" ];
+  exec-once = [
+    "wl-paste --watch cliphist store"
+    # send copied text to the nixos machine (clip-send: modules/home/ssh-copy.nix)
+    "wl-paste --type text --watch clip-send nixos"
+  ];
 
   input = {
     kb_layout = "us";

@@ -18,6 +18,16 @@
 
     # Ignore short presses of the power button.
     logind.settings.Login.HandlePowerKey = "ignore";
+
+    openssh = {
+      enable = true;
+      settings.PasswordAuthentication = false;
+    };
+
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
   };
 
   systemd = {
